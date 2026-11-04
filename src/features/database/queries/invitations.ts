@@ -141,7 +141,21 @@ export async function acceptInvitationById(
       userId,
       careHomeId: invitation.careHomeId,
       role: invitation.role,
+      accessMode: invitation.accessMode,
     });
+
+    if (
+      invitation.accessMode === "person_scoped" &&
+      invitation.grantedPatientIds.length > 0
+    ) {
+      await db.insert(schema.patientAccessGrants).values(
+        invitation.grantedPatientIds.map((patientId) => ({
+          userId,
+          patientId,
+          careHomeId: invitation.careHomeId,
+        })),
+      );
+    }
   }
 
   await db

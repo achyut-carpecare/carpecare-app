@@ -18,6 +18,7 @@ import {
   getCareHomeMemberById,
   getCareHomeMembers,
   getPatientAccessGrantsForUser,
+  getPatients,
   getPendingCareHomeInvitationByEmail,
   getUserProfileById,
   updateCareHomeMemberAccessMode,
@@ -42,10 +43,14 @@ export async function inviteMemberAction({
   careHomeId,
   email,
   role,
+  accessMode = "home_wide",
+  patientIds = [],
 }: {
   careHomeId: string;
   email: string;
   role: "admin" | "member" | "it_admin";
+  accessMode?: "home_wide" | "person_scoped";
+  patientIds?: string[];
 }) {
   try {
     const auth = await requireCareHomeAccountManager(careHomeId);
@@ -61,6 +66,18 @@ export async function inviteMemberAction({
     const careHome = await getCareHomeById(db, careHomeId);
     if (!careHome) {
       return { error: "Establishment not found" };
+    }
+
+    // Access mode only means anything for Staff - Admin always sees
+    // everything and IT Admin never sees clinical data either way.
+    const effectiveAccessMode = role === "member" ? accessMode : "home_wide";
+    let grantedPatientIds: string[] = [];
+    if (effectiveAccessMode === "person_scoped" && patientIds.length > 0) {
+      // Re-derive against this care home's real roster rather than trusting
+      // the client-submitted IDs - same reasoning as the org-admin fix.
+      const residents = await getPatients(db, { careHomeId });
+      const validIds = new Set(residents.map((p) => p.id));
+      grantedPatientIds = patientIds.filter((id) => validIds.has(id));
     }
 
     const members = await getCareHomeMembers(db, careHomeId);
@@ -99,6 +116,8 @@ export async function inviteMemberAction({
         careHomeId,
         invitedEmail: normalizedEmail,
         role,
+        accessMode: effectiveAccessMode,
+        grantedPatientIds,
         invitedBy: auth.userId,
         status: "pending",
         linkTokenHash,

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -15,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -25,16 +27,51 @@ import {
 import { inviteMemberAction } from "../lib/actions";
 import { toast } from "@/components/ui/sonner";
 
-interface InviteMemberDialogProps {
-  careHomeId: string;
+interface PatientOption {
+  id: string;
+  firstName: string | null;
+  lastName: string | null;
 }
 
-export function InviteMemberDialog({ careHomeId }: InviteMemberDialogProps) {
+interface InviteMemberDialogProps {
+  careHomeId: string;
+  patients: PatientOption[];
+}
+
+function formatPatientName(patient: PatientOption) {
+  return (
+    [patient.firstName, patient.lastName].filter(Boolean).join(" ") ||
+    "Unnamed resident"
+  );
+}
+
+export function InviteMemberDialog({
+  careHomeId,
+  patients,
+}: InviteMemberDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"admin" | "member" | "it_admin">("member");
+  const [accessMode, setAccessMode] = useState<"home_wide" | "person_scoped">(
+    "home_wide",
+  );
+  const [selectedPatientIds, setSelectedPatientIds] = useState<Set<string>>(
+    new Set(),
+  );
+
+  function togglePatient(patientId: string, checked: boolean) {
+    setSelectedPatientIds((prev) => {
+      const next = new Set(prev);
+      if (checked) {
+        next.add(patientId);
+      } else {
+        next.delete(patientId);
+      }
+      return next;
+    });
+  }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -44,6 +81,11 @@ export function InviteMemberDialog({ careHomeId }: InviteMemberDialogProps) {
       careHomeId,
       email,
       role,
+      accessMode: role === "member" ? accessMode : "home_wide",
+      patientIds:
+        role === "member" && accessMode === "person_scoped"
+          ? Array.from(selectedPatientIds)
+          : [],
     });
 
     setIsSubmitting(false);
@@ -56,6 +98,8 @@ export function InviteMemberDialog({ careHomeId }: InviteMemberDialogProps) {
     toast.success("Invitation sent");
     setEmail("");
     setRole("member");
+    setAccessMode("home_wide");
+    setSelectedPatientIds(new Set());
     setOpen(false);
     router.refresh();
   }
@@ -116,6 +160,79 @@ export function InviteMemberDialog({ careHomeId }: InviteMemberDialogProps) {
                 view or edit clinical records.
               </p>
             </div>
+
+            {role === "member" && (
+              <div className="space-y-2">
+                <Label>Access</Label>
+                <RadioGroup
+                  value={accessMode}
+                  onValueChange={(value) =>
+                    setAccessMode(value as "home_wide" | "person_scoped")
+                  }
+                >
+                  <div className="flex items-start gap-3 rounded-xl border p-3">
+                    <RadioGroupItem value="home_wide" id="invite_home_wide" />
+                    <Label htmlFor="invite_home_wide" className="font-normal">
+                      <span className="font-medium block">
+                        Every resident at this establishment
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        The default - matches most staff.
+                      </span>
+                    </Label>
+                  </div>
+                  <div className="flex items-start gap-3 rounded-xl border p-3">
+                    <RadioGroupItem
+                      value="person_scoped"
+                      id="invite_person_scoped"
+                    />
+                    <Label
+                      htmlFor="invite_person_scoped"
+                      className="font-normal"
+                    >
+                      <span className="font-medium block">
+                        Only specific residents
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        Applies as soon as they accept - they never get
+                        everyone-access in the meantime.
+                      </span>
+                    </Label>
+                  </div>
+                </RadioGroup>
+
+                {accessMode === "person_scoped" && (
+                  <div className="space-y-2 max-h-56 overflow-y-auto rounded-xl border p-3">
+                    {patients.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        No residents yet.
+                      </p>
+                    ) : (
+                      patients.map((patient) => (
+                        <div
+                          key={patient.id}
+                          className="flex items-center gap-2.5"
+                        >
+                          <Checkbox
+                            id={`invite-patient-${patient.id}`}
+                            checked={selectedPatientIds.has(patient.id)}
+                            onCheckedChange={(checked) =>
+                              togglePatient(patient.id, checked === true)
+                            }
+                          />
+                          <Label
+                            htmlFor={`invite-patient-${patient.id}`}
+                            className="font-normal"
+                          >
+                            {formatPatientName(patient)}
+                          </Label>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <DialogFooter>

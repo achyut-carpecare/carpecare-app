@@ -131,6 +131,13 @@ export const careHomeInvitations = pgTable(
     careHomeId: uuid("care_home_id").notNull(),
     invitedEmail: varchar("invited_email").notNull(),
     role: careHomeRole().default("member").notNull(),
+    accessMode: careHomeMemberAccessMode("access_mode")
+      .default("home_wide")
+      .notNull(),
+    grantedPatientIds: uuid("granted_patient_ids")
+      .array()
+      .default([])
+      .notNull(),
     invitedBy: uuid("invited_by"),
     status: invitationStatus().default("pending").notNull(),
     linkTokenHash: text("link_token_hash"),

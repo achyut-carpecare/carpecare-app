@@ -96,7 +96,10 @@ export default async function MembersPage({ params }: MembersPageProps) {
               <JoinCareHomeButton careHomeId={careHomeId} />
             )}
             {canManageAccounts && (
-              <InviteMemberDialog careHomeId={careHomeId} />
+              <InviteMemberDialog
+                careHomeId={careHomeId}
+                patients={patientOptions}
+              />
             )}
           </div>
         }
