@@ -18,6 +18,7 @@ import { requireCareHomeMember } from "@/features/auth/guards";
 import { db } from "@/features/database";
 import {
   getCareHomeById,
+  getPatientAccessGrantsForUser,
   getPatients,
   getSeizureRecordsForCareHome,
   countSeizureRecordsForCareHome,
@@ -74,7 +75,15 @@ export default async function EventsPage({
   }
 
   const auth = await requireCareHomeMember(careHomeId);
-  if (auth.error) {
+  if (auth.error || !auth.memberships) {
+    return <AccessDenied />;
+  }
+
+  const membership = auth.memberships.find((m) => m.careHome.id === careHomeId);
+
+  // IT Admin manages logins and access scoping, not clinical data - this
+  // log (seizure type, duration, who recorded it) isn't theirs to see.
+  if (membership?.role === "it_admin") {
     return <AccessDenied />;
   }
 
@@ -83,19 +92,51 @@ export default async function EventsPage({
     notFound();
   }
 
-  const currentPage = Math.max(1, Number(page) || 1);
-  const filters = { patientId, seizureType: type, from, to };
+  const isPersonScoped =
+    !!membership &&
+    membership.role !== "admin" &&
+    membership.accessMode === "person_scoped";
 
-  const [records, totalCount, patients, seizureTypes] = await Promise.all([
-    getSeizureRecordsForCareHome(db, careHomeId, {
-      ...filters,
-      offset: (currentPage - 1) * PAGE_SIZE,
-      limit: PAGE_SIZE,
-    }),
-    countSeizureRecordsForCareHome(db, careHomeId, filters),
-    getPatients(db, { careHomeId }),
-    getDistinctSeizureTypesForCareHome(db, careHomeId),
-  ]);
+  let grantedPatientIds: string[] | null = null;
+  if (isPersonScoped && auth.userId) {
+    const grants = await getPatientAccessGrantsForUser(
+      db,
+      auth.userId,
+      careHomeId,
+    );
+    grantedPatientIds = grants.map((g) => g.patientId);
+  }
+
+  const currentPage = Math.max(1, Number(page) || 1);
+  const filters = {
+    patientId,
+    seizureType: type,
+    from,
+    to,
+    ...(grantedPatientIds ? { patientIds: grantedPatientIds } : {}),
+  };
+
+  // A person-scoped member with zero grants should see nothing - inArray([])
+  // is a degenerate case best avoided rather than relied on.
+  const hasNoGrants =
+    grantedPatientIds !== null && grantedPatientIds.length === 0;
+
+  const [records, totalCount, allPatients, seizureTypes] = hasNoGrants
+    ? [[], 0, [], []]
+    : await Promise.all([
+        getSeizureRecordsForCareHome(db, careHomeId, {
+          ...filters,
+          offset: (currentPage - 1) * PAGE_SIZE,
+          limit: PAGE_SIZE,
+        }),
+        countSeizureRecordsForCareHome(db, careHomeId, filters),
+        getPatients(db, { careHomeId }),
+        getDistinctSeizureTypesForCareHome(db, careHomeId),
+      ]);
+
+  const patients = grantedPatientIds
+    ? allPatients.filter((p) => grantedPatientIds!.includes(p.id))
+    : allPatients;
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const queryFilters = { patientId, type, from, to };

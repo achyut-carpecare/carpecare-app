@@ -1,9 +1,10 @@
-import { and, count, eq, gte, lte, sql } from "drizzle-orm";
+import { and, count, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { schema, type DB } from "..";
 import type { DBInsertTables, DBTables, DBUpdateTables } from "../types";
 
 export interface CareHomeSeizureRecordFilters {
   patientId?: string;
+  patientIds?: string[];
   seizureType?: string;
   from?: string;
   to?: string;
@@ -11,11 +12,20 @@ export interface CareHomeSeizureRecordFilters {
 
 function careHomeSeizureRecordConditions(
   careHomeId: string,
-  { patientId, seizureType, from, to }: CareHomeSeizureRecordFilters,
+  {
+    patientId,
+    patientIds,
+    seizureType,
+    from,
+    to,
+  }: CareHomeSeizureRecordFilters,
 ) {
   const conditions = [eq(schema.patients.careHomeId, careHomeId)];
   if (patientId) {
     conditions.push(eq(schema.seizureRecords.patientId, patientId));
+  }
+  if (patientIds) {
+    conditions.push(inArray(schema.seizureRecords.patientId, patientIds));
   }
   if (seizureType) {
     conditions.push(eq(schema.seizureRecords.seizureType, seizureType));

@@ -13,6 +13,7 @@ import {
 import { db } from "@/features/database";
 import {
   getCareHomeById,
+  getPatientAccessGrantsForUser,
   getPatientsWithLastSeizure,
 } from "@/features/database/queries";
 import { AccessDenied } from "@/features/dashboard/components/access-denied";
@@ -43,7 +44,16 @@ export default async function PatientsPage({
   }
 
   const auth = await requireCareHomeMember(careHomeId);
-  if (auth.error) {
+  if (auth.error || !auth.memberships) {
+    return <AccessDenied />;
+  }
+
+  const membership = auth.memberships.find((m) => m.careHome.id === careHomeId);
+
+  // IT Admin manages logins and access scoping, not clinical data - this
+  // roster (names, DOB, event history) isn't theirs to see, same line the
+  // clinical guards already draw.
+  if (membership?.role === "it_admin") {
     return <AccessDenied />;
   }
 
@@ -55,7 +65,22 @@ export default async function PatientsPage({
     notFound();
   }
 
-  const patients = await getPatientsWithLastSeizure(db, careHomeId);
+  let patients = await getPatientsWithLastSeizure(db, careHomeId);
+
+  const isPersonScoped =
+    !!membership &&
+    membership.role !== "admin" &&
+    membership.accessMode === "person_scoped";
+
+  if (isPersonScoped && auth.userId) {
+    const grants = await getPatientAccessGrantsForUser(
+      db,
+      auth.userId,
+      careHomeId,
+    );
+    const grantedPatientIds = new Set(grants.map((g) => g.patientId));
+    patients = patients.filter((p) => grantedPatientIds.has(p.id));
+  }
 
   const filteredPatients = q
     ? patients.filter((p) =>
