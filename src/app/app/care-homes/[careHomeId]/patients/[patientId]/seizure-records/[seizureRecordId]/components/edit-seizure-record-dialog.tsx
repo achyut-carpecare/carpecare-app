@@ -26,6 +26,7 @@ import { SEIZURE_TYPES } from "@/features/seizure-records/constants";
 import { VideoTrimmer } from "@/features/seizure-records/components/video-trimmer";
 import { updateSeizureRecordAction } from "../lib/actions";
 import { uploadVideoFile } from "@/features/storage/actions";
+import { MAX_VIDEO_FILE_SIZE_MB } from "@/features/storage/constants";
 import { toast } from "@/components/ui/sonner";
 
 function toLocalDateTimeInputValue(date: Date): string {
@@ -118,6 +119,14 @@ export function EditSeizureRecordDialog({
     let videoId: string | undefined;
 
     if (trimmedFile) {
+      if (trimmedFile.size > MAX_VIDEO_FILE_SIZE_MB * 1024 * 1024) {
+        setIsSubmitting(false);
+        toast.error(
+          `Trimmed video is over ${MAX_VIDEO_FILE_SIZE_MB} MB - trim it shorter and try again.`,
+        );
+        return;
+      }
+
       setIsUploadingVideo(true);
       const uploadFormData = new FormData();
       uploadFormData.set("video", trimmedFile);

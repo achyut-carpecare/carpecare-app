@@ -9,9 +9,9 @@ import {
 import { createClient } from "@/features/auth/server";
 import { createServiceClient } from "./server";
 import { generateVideoPath, getVideoExtension, isVideoFile } from "./lib/utils";
+import { MAX_VIDEO_FILE_SIZE_MB } from "./constants";
 
 const BUCKET_NAME = process.env.SUPABASE_STORAGE_BUCKET ?? "videos";
-const MAX_FILE_SIZE_MB = 100;
 
 interface UploadVideoResult {
   fileId?: string;
@@ -41,8 +41,8 @@ export async function uploadVideoFile(
       return { error: "Video file is empty" };
     }
 
-    if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-      return { error: `Video must be under ${MAX_FILE_SIZE_MB} MB` };
+    if (file.size > MAX_VIDEO_FILE_SIZE_MB * 1024 * 1024) {
+      return { error: `Video must be under ${MAX_VIDEO_FILE_SIZE_MB} MB` };
     }
 
     const supabase = await createServiceClient();
