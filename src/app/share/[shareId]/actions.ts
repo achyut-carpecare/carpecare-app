@@ -6,7 +6,8 @@ import { db } from "@/features/database";
 import { schema } from "@/features/database";
 import {
   generateOtp,
-  hashToken,
+  hashOtp,
+  compareOtpHash,
   compareTokenHash,
   sendShareOtpEmail,
 } from "@/features/email";
@@ -58,7 +59,7 @@ export async function sendShareOtpAction({
     }
 
     const rawOtp = generateOtp();
-    const otpHash = hashToken(rawOtp);
+    const otpHash = hashOtp(rawOtp);
 
     await db
       .update(schema.seizureRecordShares)
@@ -147,7 +148,7 @@ export async function verifyShareOtpAction({
       return { error: "Verification code has expired. Please resend." };
     }
 
-    const isValid = compareTokenHash(trimmedOtp, share.otpHash);
+    const isValid = compareOtpHash(trimmedOtp, share.otpHash);
 
     const attempts = (share.otpAttempts ?? 0) + 1;
 
