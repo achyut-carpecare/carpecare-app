@@ -57,6 +57,23 @@ export async function requireAuthenticatedUser(): Promise<GuardResult> {
 }
 
 /**
+ * Has this session completed MFA step-up (aal2)? Every guard's System Admin
+ * bypass requires this in addition to the isSystemAdmin flag - the proxy
+ * already forces aal2 for any authenticated request on a non-public path,
+ * but Next's own docs warn against relying on that alone (a matcher change
+ * or a route moving could silently drop that coverage), so each Server
+ * Function re-checks it directly. Fails closed: any error or unreadable
+ * response is treated as not verified.
+ */
+async function hasStepUpMfa(): Promise<boolean> {
+  const supabase = await createClient();
+  const { data: aal, error } =
+    await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error || !aal) return false;
+  return aal.currentLevel === "aal2";
+}
+
+/**
  * True if the user holds an admin grant on the care home's parent
  * organisation. An org-level grant always carries full establishment-admin
  * rights at every home underneath it - this is the cascade from the access
@@ -84,7 +101,7 @@ export async function requireCareHomeMember(
   const auth = await requireAuthenticatedUser();
   if (auth.error || !auth.profile) return auth;
 
-  if (auth.profile.isSystemAdmin) return auth;
+  if (auth.profile.isSystemAdmin && (await hasStepUpMfa())) return auth;
 
   const membership = auth.memberships.find((m) => m.careHome.id === careHomeId);
   if (membership) return auth;
@@ -101,7 +118,7 @@ export async function requireCareHomeAdmin(
   const auth = await requireAuthenticatedUser();
   if (auth.error || !auth.profile) return auth;
 
-  if (auth.profile.isSystemAdmin) return auth;
+  if (auth.profile.isSystemAdmin && (await hasStepUpMfa())) return auth;
 
   const membership = auth.memberships.find((m) => m.careHome.id === careHomeId);
   if (membership?.role === "admin") return auth;
@@ -124,7 +141,7 @@ export async function requireCareHomeAccountManager(
   const auth = await requireAuthenticatedUser();
   if (auth.error || !auth.profile) return auth;
 
-  if (auth.profile.isSystemAdmin) return auth;
+  if (auth.profile.isSystemAdmin && (await hasStepUpMfa())) return auth;
 
   const membership = auth.memberships.find((m) => m.careHome.id === careHomeId);
   if (membership?.role === "admin" || membership?.role === "it_admin") {
@@ -188,7 +205,13 @@ async function evaluatePatientAccess(
   const auth = await requireAuthenticatedUser();
   if (auth.error || !auth.profile) return auth;
 
-  if (allowSystemAdminBypass && auth.profile.isSystemAdmin) return auth;
+  if (
+    allowSystemAdminBypass &&
+    auth.profile.isSystemAdmin &&
+    (await hasStepUpMfa())
+  ) {
+    return auth;
+  }
 
   const patient = await getPatientById(db, patientId);
   if (!patient?.careHomeId) {
@@ -255,7 +278,7 @@ export async function requireOrganisationAdmin(
   const auth = await requireAuthenticatedUser();
   if (auth.error || !auth.profile) return auth;
 
-  if (auth.profile.isSystemAdmin) return auth;
+  if (auth.profile.isSystemAdmin && (await hasStepUpMfa())) return auth;
 
   const membership = await getOrganisationMemberByUserIdAndOrganisationId(
     db,
