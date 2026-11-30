@@ -62,7 +62,7 @@ export async function requireAuthenticatedUser(): Promise<GuardResult> {
  * rights at every home underneath it - this is the cascade from the access
  * model, enforced here once rather than per-action.
  */
-async function hasOrgCascadeAdmin(
+export async function hasOrgCascadeAdmin(
   userId: string,
   careHomeId: string,
 ): Promise<boolean> {

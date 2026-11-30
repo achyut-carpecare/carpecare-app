@@ -50,15 +50,16 @@ export default async function PatientsPage({
 
   const membership = auth.memberships.find((m) => m.careHome.id === careHomeId);
 
-  // IT Admin manages logins and access scoping, not clinical data - this
-  // roster (names, DOB, event history) isn't theirs to see, same line the
-  // clinical guards already draw.
-  if (membership?.role === "it_admin") {
-    return <AccessDenied />;
-  }
-
   const adminCheck = await requireCareHomeAdmin(careHomeId);
   const isAdmin = !adminCheck.error;
+
+  // IT Admin manages logins and access scoping, not clinical data - this
+  // roster (names, DOB, event history) isn't theirs to see, same line the
+  // clinical guards already draw. An org-cascade admin (reflected in
+  // isAdmin) overrides this even if their direct role here is IT Admin.
+  if (membership?.role === "it_admin" && !isAdmin) {
+    return <AccessDenied />;
+  }
 
   const careHome = await getCareHomeById(db, careHomeId);
   if (!careHome) {
@@ -68,6 +69,7 @@ export default async function PatientsPage({
   let patients = await getPatientsWithLastSeizure(db, careHomeId);
 
   const isPersonScoped =
+    !isAdmin &&
     !!membership &&
     membership.role !== "admin" &&
     membership.accessMode === "person_scoped";

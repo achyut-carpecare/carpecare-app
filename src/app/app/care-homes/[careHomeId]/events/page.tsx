@@ -14,7 +14,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/features/auth/server";
-import { requireCareHomeMember } from "@/features/auth/guards";
+import {
+  requireCareHomeAdmin,
+  requireCareHomeMember,
+} from "@/features/auth/guards";
 import { db } from "@/features/database";
 import {
   getCareHomeById,
@@ -81,9 +84,14 @@ export default async function EventsPage({
 
   const membership = auth.memberships.find((m) => m.careHome.id === careHomeId);
 
+  const adminCheck = await requireCareHomeAdmin(careHomeId);
+  const isAdmin = !adminCheck.error;
+
   // IT Admin manages logins and access scoping, not clinical data - this
-  // log (seizure type, duration, who recorded it) isn't theirs to see.
-  if (membership?.role === "it_admin") {
+  // log (seizure type, duration, who recorded it) isn't theirs to see. An
+  // org-cascade admin (reflected in isAdmin) overrides this even if their
+  // direct role here is IT Admin.
+  if (membership?.role === "it_admin" && !isAdmin) {
     return <AccessDenied />;
   }
 
@@ -93,6 +101,7 @@ export default async function EventsPage({
   }
 
   const isPersonScoped =
+    !isAdmin &&
     !!membership &&
     membership.role !== "admin" &&
     membership.accessMode === "person_scoped";

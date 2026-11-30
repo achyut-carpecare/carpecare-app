@@ -38,6 +38,15 @@ interface InviteMemberDialogProps {
   patients: PatientOption[];
 }
 
+const ROLE_DESCRIPTIONS: Record<"admin" | "member" | "it_admin", string> = {
+  admin:
+    "Full access to residents and records here, plus inviting/removing staff and changing roles.",
+  member:
+    "Can view, record, and share records for residents they're given access to below.",
+  it_admin:
+    "Can manage logins and resident access, but can't view or edit clinical records.",
+};
+
 function formatPatientName(patient: PatientOption) {
   return (
     [patient.firstName, patient.lastName].filter(Boolean).join(" ") ||
@@ -156,8 +165,7 @@ export function InviteMemberDialog({
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
-                IT Admin can manage logins and resident access, but can&apos;t
-                view or edit clinical records.
+                {ROLE_DESCRIPTIONS[role]}
               </p>
             </div>
 

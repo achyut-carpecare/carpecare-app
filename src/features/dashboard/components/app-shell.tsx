@@ -31,6 +31,7 @@ interface CareHome {
   id: string;
   name: string | null;
   kind: "family" | "domiciliary" | "residential";
+  organisationId?: string | null;
 }
 
 interface Organisation {
@@ -43,6 +44,8 @@ interface AppShellProps {
   userRole: boolean;
   careHomes: CareHome[];
   adminCareHomeIds?: string[];
+  itAdminCareHomeIds?: string[];
+  personScopedCareHomeIds?: string[];
   organisations?: Organisation[];
   children: React.ReactNode;
 }
@@ -74,6 +77,8 @@ export function AppShell({
   userRole,
   careHomes,
   adminCareHomeIds = [],
+  itAdminCareHomeIds = [],
+  personScopedCareHomeIds = [],
   organisations = [],
   children,
 }: AppShellProps) {
@@ -90,6 +95,15 @@ export function AppShell({
   const establishments = careHomes.filter((h) => h.kind !== "family");
   const families = careHomes.filter((h) => h.kind === "family");
 
+  const orgNameById = new Map(organisations.map((o) => [o.id, o.name]));
+  const withOrgLabel = (homes: CareHome[]) =>
+    homes.map((h) => ({
+      ...h,
+      groupLabel: h.organisationId
+        ? (orgNameById.get(h.organisationId) ?? undefined)
+        : undefined,
+    }));
+
   const currentCareHome = careHomes.find((h) => h.id === currentCareHomeId);
 
   const workspaceGroups: WorkspaceGroup[] = [
@@ -98,12 +112,18 @@ export function AppShell({
           {
             type: "establishment" as const,
             label: "Establishments",
-            items: establishments,
+            items: withOrgLabel(establishments),
           },
         ]
       : []),
     ...(families.length > 0
-      ? [{ type: "family" as const, label: "Family", items: families }]
+      ? [
+          {
+            type: "family" as const,
+            label: "Family",
+            items: withOrgLabel(families),
+          },
+        ]
       : []),
     ...(organisations.length > 0
       ? [
@@ -172,6 +192,12 @@ export function AppShell({
     : false;
   const isAdminOfCurrentCareHome = currentCareHomeId
     ? adminCareHomeIds.includes(currentCareHomeId)
+    : false;
+  const isItAdminOfCurrentCareHome = currentCareHomeId
+    ? itAdminCareHomeIds.includes(currentCareHomeId)
+    : false;
+  const isPersonScopedOfCurrentCareHome = currentCareHomeId
+    ? personScopedCareHomeIds.includes(currentCareHomeId)
     : false;
 
   const currentCareHomeName = currentCareHome?.name ?? "Establishment";
@@ -242,6 +268,32 @@ export function AppShell({
                   item.href === "/members" &&
                   !userRole &&
                   !isAdminOfCurrentCareHome
+                ) {
+                  return null;
+                }
+
+                // IT Admin manages logins and access, not clinical data -
+                // Dashboard/Residents/Events would only ever 403 for them.
+                const isClinicalOnlyLink =
+                  item.href === "/app" ||
+                  item.href === "/patients" ||
+                  item.href === "/events";
+                if (
+                  isClinicalOnlyLink &&
+                  !userRole &&
+                  isItAdminOfCurrentCareHome
+                ) {
+                  return null;
+                }
+
+                // The establishment-wide dashboard has nothing a
+                // person-scoped member can see - it just redirects them to
+                // Residents (already filtered to their grants). No point
+                // showing a link that only ever bounces elsewhere.
+                if (
+                  item.href === "/app" &&
+                  !userRole &&
+                  isPersonScopedOfCurrentCareHome
                 ) {
                   return null;
                 }

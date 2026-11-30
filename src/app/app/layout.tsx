@@ -30,6 +30,12 @@ export default async function AppLayout({
   const adminCareHomeIds = memberships
     .filter((m) => m.role === "admin")
     .map((m) => m.careHome.id);
+  const itAdminCareHomeIds = memberships
+    .filter((m) => m.role === "it_admin")
+    .map((m) => m.careHome.id);
+  const personScopedCareHomeIds = memberships
+    .filter((m) => m.role !== "admin" && m.accessMode === "person_scoped")
+    .map((m) => m.careHome.id);
 
   const organisations = await getOrganisationsForUser(db, result.userId);
 
@@ -39,6 +45,8 @@ export default async function AppLayout({
       userRole={profile.isSystemAdmin}
       careHomes={careHomes}
       adminCareHomeIds={adminCareHomeIds}
+      itAdminCareHomeIds={itAdminCareHomeIds}
+      personScopedCareHomeIds={personScopedCareHomeIds}
       organisations={organisations}
     >
       {children}

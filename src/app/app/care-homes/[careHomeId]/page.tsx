@@ -19,7 +19,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { db } from "@/features/database";
 import { createClient } from "@/features/auth/server";
-import { requireCareHomeMember } from "@/features/auth/guards";
+import {
+  hasOrgCascadeAdmin,
+  requireCareHomeMember,
+} from "@/features/auth/guards";
 import { PageHeader } from "@/features/dashboard/components/page-header";
 import { AccessDenied } from "@/features/dashboard/components/access-denied";
 import {
@@ -63,8 +66,40 @@ export default async function CareHomeDashboardPage({
   }
 
   const auth = await requireCareHomeMember(careHomeId);
-  if (auth.error) {
+  if (auth.error || !auth.memberships) {
     return <AccessDenied />;
+  }
+
+  const membership = auth.memberships.find((m) => m.careHome.id === careHomeId);
+  // An org-cascade admin always overrides a direct role at this specific
+  // establishment - same rule guards.ts already enforces for every other
+  // check. Without this, someone who's an Org Admin AND, say, directly
+  // listed as IT Admin here (easy to end up with once an establishment can
+  // be attached to an org after the fact) would get wrongly restricted.
+  const isCascadeAdmin = auth.userId
+    ? await hasOrgCascadeAdmin(auth.userId, careHomeId)
+    : false;
+  const effectiveRole = isCascadeAdmin ? "admin" : membership?.role;
+  const effectiveAccessMode = isCascadeAdmin
+    ? "home_wide"
+    : membership?.accessMode;
+
+  // This dashboard aggregates across every resident at the establishment
+  // (names, seizure types, recorder names, share recipients) - not
+  // something a person-scoped member or an IT Admin should see any of.
+  // Send them to the page that's actually theirs instead of trying to
+  // filter seven different queries down to a safe subset.
+  if (effectiveRole === "it_admin") {
+    redirect(`/app/care-homes/${careHomeId}/members`);
+  }
+
+  const isPersonScoped =
+    effectiveRole !== undefined &&
+    effectiveRole !== "admin" &&
+    effectiveAccessMode === "person_scoped";
+
+  if (isPersonScoped) {
+    redirect(`/app/care-homes/${careHomeId}/patients`);
   }
 
   const careHome = await getCareHomeById(db, careHomeId);
