@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { Mail } from "lucide-react";
 import { eq } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -13,6 +14,7 @@ import {
 } from "@/features/dashboard/lib/format";
 import { compareTokenHash } from "@/features/email";
 import { getSeizureRecordShareById } from "@/features/database/queries";
+import { getAuthUserEmailsByIds } from "@/features/auth/admin";
 import { getSignedVideoUrl } from "@/features/storage/actions";
 import { isShareSessionValid } from "./actions";
 
@@ -89,12 +91,15 @@ export default async function SharePage({
     redirect(`/share/${shareId}/verify?token=${encodeURIComponent(token)}`);
   }
 
+  const sharerProfile = alias(schema.userProfiles, "sharer_profile");
+
   const recordWithDetails = await db
     .select({
       seizureRecord: schema.seizureRecords,
       patient: schema.patients,
       careHome: schema.careHome,
       recorder: schema.userProfiles,
+      sharer: sharerProfile,
       file: schema.files,
     })
     .from(schema.seizureRecordShares)
@@ -114,6 +119,10 @@ export default async function SharePage({
       schema.userProfiles,
       eq(schema.seizureRecords.recordedBy, schema.userProfiles.id),
     )
+    .leftJoin(
+      sharerProfile,
+      eq(schema.seizureRecordShares.sharedBy, sharerProfile.id),
+    )
     .leftJoin(schema.files, eq(schema.seizureRecords.videoId, schema.files.id))
     .where(eq(schema.seizureRecordShares.id, shareId))
     .limit(1);
@@ -123,8 +132,15 @@ export default async function SharePage({
     notFound();
   }
 
-  const { seizureRecord, patient, careHome, recorder, file } = row;
+  const { seizureRecord, patient, careHome, recorder, sharer, file } = row;
   const patientName = formatName(patient.firstName, patient.lastName);
+  const sharerName = sharer
+    ? formatName(sharer.firstName, sharer.lastName)
+    : null;
+  const sharerEmailById = sharer
+    ? await getAuthUserEmailsByIds([sharer.id])
+    : null;
+  const sharerEmail = sharer ? sharerEmailById?.get(sharer.id) : undefined;
 
   const videoUrl = file?.s3Key
     ? await getSignedVideoUrl(file.s3Key, 300)
@@ -144,7 +160,15 @@ export default async function SharePage({
           <AlertDescription>
             This secure share was sent to{" "}
             <strong>{share.recipientEmail ?? "you"}</strong> by{" "}
-            {careHome.name ?? "the establishment"}. It expires{" "}
+            {sharerName ? (
+              <>
+                <strong>{sharerName}</strong> at{" "}
+                {careHome.name ?? "the establishment"}
+              </>
+            ) : (
+              (careHome.name ?? "the establishment")
+            )}
+            . It expires{" "}
             {share.expiresAt ? formatDateTime(share.expiresAt) : "soon"}.
           </AlertDescription>
         </Alert>
@@ -204,6 +228,7 @@ export default async function SharePage({
                 label="Recorded by"
                 value={formatName(recorder?.firstName, recorder?.lastName)}
               />
+              <Stat label="Shared by" value={sharerName ?? "—"} />
               <Stat label="Reference ID" value={seizureRecord.id} />
             </div>
           </CardContent>
@@ -221,10 +246,25 @@ export default async function SharePage({
         </Card>
 
         <div className="flex flex-wrap gap-3">
-          <Button variant="outline" className="rounded-xl">
-            <Mail className="w-4 h-4 mr-2" />
-            Request more info
-          </Button>
+          {sharerEmail ? (
+            <Button variant="outline" className="rounded-xl" asChild>
+              <a
+                href={`mailto:${sharerEmail}?subject=${encodeURIComponent(
+                  `Question about ${patientName}'s seizure record`,
+                )}&body=${encodeURIComponent(
+                  `Hi${sharerName ? ` ${sharerName}` : ""},\n\nI have a question about the seizure record shared with me (reference ${seizureRecord.id}).\n\n`,
+                )}`}
+              >
+                <Mail className="w-4 h-4 mr-2" />
+                Request more info
+              </a>
+            </Button>
+          ) : (
+            <Button variant="outline" className="rounded-xl" disabled>
+              <Mail className="w-4 h-4 mr-2" />
+              Request more info
+            </Button>
+          )}
         </div>
       </main>
     </div>

@@ -77,6 +77,7 @@ export async function createSeizureRecordShareAction({
       recipientEmail: trimmedEmail,
       expiresAt: expiresAt.toISOString(),
       linkTokenHash,
+      sharedBy: auth.userId,
     });
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
