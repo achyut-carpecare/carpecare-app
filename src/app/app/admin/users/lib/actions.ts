@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { db } from "@/features/database";
 import { schema } from "@/features/database";
-import { createAdminClient } from "@/features/auth/admin";
+import { authUserEmailExists, createAdminClient } from "@/features/auth/admin";
 import { requireSystemAdmin } from "@/features/auth/guards";
 import {
   getCareHomeMemberByUserIdAndCareHomeId,
@@ -24,10 +24,6 @@ function normalizeEmail(email: string) {
 
 function formatName(first?: string | null, last?: string | null) {
   return [first, last].filter(Boolean).join(" ") || "Someone";
-}
-
-function randomPassword(): string {
-  return `${generateToken(32)}${generateToken(32)}`;
 }
 
 export async function inviteUserAction({ email }: { email: string }) {
@@ -54,18 +50,13 @@ export async function inviteUserAction({ email }: { email: string }) {
       };
     }
 
-    const adminClient = await createAdminClient();
-
-    const { data: existingUsers, error: listError } =
-      await adminClient.auth.admin.listUsers();
-    if (listError) {
-      console.error("Failed to list auth users:", listError);
+    let emailTaken: boolean;
+    try {
+      emailTaken = await authUserEmailExists(normalizedEmail);
+    } catch (lookupError) {
+      console.error("Failed to verify email address:", lookupError);
       return { error: "Failed to verify email address" };
     }
-
-    const emailTaken = existingUsers.users.some(
-      (u) => u.email?.toLowerCase() === normalizedEmail,
-    );
     if (emailTaken) {
       return { error: "An account already exists for this email address" };
     }
