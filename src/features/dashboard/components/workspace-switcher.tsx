@@ -93,7 +93,7 @@ export function WorkspaceSwitcher({
   return (
     <div className="space-y-2">
       {groups.length > 1 && (
-        <div className="flex rounded-xl bg-muted/50 p-1 gap-1">
+        <div className="flex rounded-xl bg-muted/50 p-1 gap-0.5">
           {groups.map((group) => (
             <button
               key={group.type}
@@ -101,7 +101,7 @@ export function WorkspaceSwitcher({
               onClick={() => handleTypeChange(group.type)}
               title={group.label}
               className={cn(
-                "flex-1 min-w-0 truncate rounded-lg px-2 py-1.5 text-xs font-medium transition-colors",
+                "flex-1 min-w-0 truncate rounded-lg px-1.5 py-1.5 text-[11px] font-medium transition-colors",
                 group.type === activeType
                   ? "bg-background text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground",
