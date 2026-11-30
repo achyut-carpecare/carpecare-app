@@ -1,4 +1,4 @@
-import { isNull, eq } from "drizzle-orm";
+import { and, isNull, eq } from "drizzle-orm";
 import { schema, type DB } from "..";
 import type { DBInsertTables, DBTables, DBUpdateTables } from "../types";
 
@@ -10,6 +10,31 @@ export async function getStandaloneCareHomes(
     .select()
     .from(schema.careHome)
     .where(isNull(schema.careHome.organisationId));
+}
+
+/**
+ * Standalone establishments a specific user already belongs to - the
+ * attach candidate pool for an Org Admin who isn't a System Admin, who can
+ * only bring in establishments they already have a relationship with.
+ */
+export async function getStandaloneCareHomesForUser(
+  db: DB,
+  userId: string,
+): Promise<DBTables["careHome"][]> {
+  const rows = await db
+    .select({ careHome: schema.careHome })
+    .from(schema.careHomeMembers)
+    .innerJoin(
+      schema.careHome,
+      eq(schema.careHomeMembers.careHomeId, schema.careHome.id),
+    )
+    .where(
+      and(
+        eq(schema.careHomeMembers.userId, userId),
+        isNull(schema.careHome.organisationId),
+      ),
+    );
+  return rows.map((r) => r.careHome);
 }
 
 export async function getCareHomes(

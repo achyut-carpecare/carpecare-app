@@ -12,6 +12,7 @@ import {
   deleteOrganisationMemberById,
   getCareHomeAdminsForOrganisation,
   getCareHomeById,
+  getCareHomeMemberByUserIdAndCareHomeId,
   getOrganisationById,
   getOrganisationInvitationById,
   getOrganisationMemberById,
@@ -141,10 +142,13 @@ export async function attachCareHomeToOrganisationAction({
   organisationId: string;
 }) {
   try {
-    // Cross-tenant structural move - gated to System Admin rather than Org
-    // Admin alone, so an org can't unilaterally absorb an unrelated
-    // establishment it doesn't already have any relationship with.
-    const auth = await requireSystemAdmin();
+    // Cross-tenant structural move - an Org Admin can bring a standalone
+    // establishment into their own org, but only one they already have a
+    // real relationship with (any direct membership). Without that check
+    // they could reach into any standalone establishment in the system,
+    // not just ones they're actually connected to. System Admin keeps the
+    // unrestricted version of this.
+    const auth = await requireOrganisationAdmin(organisationId);
     if (auth.error) {
       return { error: auth.error };
     }
@@ -157,6 +161,20 @@ export async function attachCareHomeToOrganisationAction({
       return {
         error: "This establishment already belongs to an organisation",
       };
+    }
+
+    if (!auth.profile!.isSystemAdmin) {
+      const membership = await getCareHomeMemberByUserIdAndCareHomeId(
+        db,
+        auth.userId!,
+        careHomeId,
+      );
+      if (!membership) {
+        return {
+          error:
+            "You can only attach an establishment you're already a member of",
+        };
+      }
     }
 
     await updateCareHomeById(db, careHomeId, { organisationId });
@@ -174,14 +192,20 @@ export async function attachCareHomeToOrganisationAction({
 
 export async function detachCareHomeFromOrganisationAction(careHomeId: string) {
   try {
-    const auth = await requireSystemAdmin();
-    if (auth.error) {
-      return { error: auth.error };
-    }
-
     const careHome = await getCareHomeById(db, careHomeId);
     if (!careHome) {
       return { error: "Establishment not found" };
+    }
+    if (!careHome.organisationId) {
+      return { error: "This establishment is not part of an organisation" };
+    }
+
+    // Detaching only removes rights the org's cascade already grants here,
+    // so the org's own admins can do it themselves - no extra membership
+    // check needed, unlike attach.
+    const auth = await requireOrganisationAdmin(careHome.organisationId);
+    if (auth.error) {
+      return { error: auth.error };
     }
 
     const organisationId = careHome.organisationId;

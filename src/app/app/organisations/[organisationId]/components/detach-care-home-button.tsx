@@ -53,10 +53,6 @@ export function DetachCareHomeButton({
           variant="ghost"
           size="icon"
           className="rounded-xl"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-          }}
           title="Remove from organisation"
         >
           <Link2Off className="w-4 h-4" />

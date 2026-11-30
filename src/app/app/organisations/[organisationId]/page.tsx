@@ -14,6 +14,7 @@ import {
   getOrganisationInvitations,
   getOrganisationMembersWithProfiles,
   getStandaloneCareHomes,
+  getStandaloneCareHomesForUser,
 } from "@/features/database/queries";
 import { PageHeader } from "@/features/dashboard/components/page-header";
 import { AccessDenied } from "@/features/dashboard/components/access-denied";
@@ -58,7 +59,7 @@ export default async function OrganisationPage({
     getCareHomeAdminsForOrganisation(db, organisationId),
     auth.profile.isSystemAdmin
       ? getStandaloneCareHomes(db)
-      : Promise.resolve([]),
+      : getStandaloneCareHomesForUser(db, auth.userId),
     getOrganisationInvitations(db, organisationId, { status: "pending" }),
   ]);
 
@@ -163,12 +164,10 @@ export default async function OrganisationPage({
         <CardHeader className="pb-3 flex flex-row items-center justify-between">
           <CardTitle className="text-lg">Establishments</CardTitle>
           <div className="flex items-center gap-2">
-            {auth.profile.isSystemAdmin && (
-              <AttachCareHomeDialog
-                organisationId={organisationId}
-                standaloneCareHomes={standaloneCareHomes}
-              />
-            )}
+            <AttachCareHomeDialog
+              organisationId={organisationId}
+              standaloneCareHomes={standaloneCareHomes}
+            />
             <AddCareHomeToOrgDialog organisationId={organisationId} />
           </div>
         </CardHeader>
@@ -196,12 +195,10 @@ export default async function OrganisationPage({
                       {home.eventsThisMonth} events this month
                     </div>
                   </Link>
-                  {auth.profile.isSystemAdmin && (
-                    <DetachCareHomeButton
-                      careHomeId={home.id}
-                      careHomeName={home.name ?? "this establishment"}
-                    />
-                  )}
+                  <DetachCareHomeButton
+                    careHomeId={home.id}
+                    careHomeName={home.name ?? "this establishment"}
+                  />
                 </div>
               ))}
             </div>

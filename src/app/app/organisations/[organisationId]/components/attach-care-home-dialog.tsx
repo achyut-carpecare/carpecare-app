@@ -87,8 +87,7 @@ export function AttachCareHomeDialog({
           <div className="grid gap-4 py-4">
             {standaloneCareHomes.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                No standalone establishments available - everything in the
-                system is already part of an organisation.
+                No standalone establishments available to attach right now.
               </p>
             ) : (
               <Select value={careHomeId} onValueChange={setCareHomeId}>
