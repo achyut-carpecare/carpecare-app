@@ -84,10 +84,16 @@ export async function updatePasswordAction(formData: FormData) {
   // The UI walks MFA-enrolled users through a step-up challenge before
   // showing this form, but that's only enforced client-side - repeat the
   // check here so the password can't be changed from a session that hasn't
-  // actually completed it.
-  const { data: aal } =
+  // actually completed it. Fail closed: if the assurance level can't be
+  // confirmed, don't let an unverified session through by default.
+  const { data: aal, error: aalError } =
     await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+  if (aalError) {
+    return {
+      error: "Could not verify your session. Please try again.",
+    };
+  }
+  if (aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
     return {
       error: "MFA verification is required before changing your password.",
     };
