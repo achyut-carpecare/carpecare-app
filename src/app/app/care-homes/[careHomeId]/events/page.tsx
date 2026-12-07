@@ -242,17 +242,20 @@ export default async function EventsPage({
               />
             </div>
 
-            <div className="flex items-end gap-2">
-              <Button type="submit" className="rounded-xl w-full">
-                Apply filters
-              </Button>
-              {(patientId || type || from || to) && (
-                <Button asChild variant="outline" className="rounded-xl">
-                  <Link href={`/app/care-homes/${careHomeId}/events`}>
-                    Clear
-                  </Link>
+            <div className="space-y-2">
+              <Label className="invisible select-none">Apply</Label>
+              <div className="flex gap-2">
+                <Button type="submit" className="rounded-xl w-full">
+                  Apply filters
                 </Button>
-              )}
+                {(patientId || type || from || to) && (
+                  <Button asChild variant="outline" className="rounded-xl">
+                    <Link href={`/app/care-homes/${careHomeId}/events`}>
+                      Clear
+                    </Link>
+                  </Button>
+                )}
+              </div>
             </div>
           </form>
         </CardContent>

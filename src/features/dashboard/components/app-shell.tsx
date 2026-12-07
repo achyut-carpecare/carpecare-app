@@ -9,6 +9,7 @@ import {
   Bell,
   Briefcase,
   Building2,
+  ChevronsUpDown,
   ClipboardCheck,
   HelpCircle,
   Home,
@@ -17,12 +18,19 @@ import {
   Menu,
   Settings,
   Shield,
+  User,
   Users,
   UserCog,
   X,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { signOut } from "@/features/auth/actions";
 import {
@@ -411,60 +419,52 @@ export function AppShell({
 
         <Separator />
 
-        <div className="p-4 space-y-3">
-          <Button
-            asChild
-            variant="ghost"
-            size="sm"
-            className="w-full justify-start"
-          >
-            <Link href="/app/account">
-              <Settings className="w-4 h-4 mr-2" />
-              Account
-            </Link>
-          </Button>
-          <Button
-            asChild
-            variant="ghost"
-            size="sm"
-            className="w-full justify-start"
-          >
-            <Link href="/help">
-              <HelpCircle className="w-4 h-4 mr-2" />
-              Help
-            </Link>
-          </Button>
-          <Button
-            asChild
-            variant="ghost"
-            size="sm"
-            className="w-full justify-start"
-          >
-            <a
-              href="https://www.carpecare.co.uk/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Home className="w-4 h-4 mr-2" />
-              Visit website
-            </a>
-          </Button>
-          {userEmail && (
-            <div className="text-xs text-muted-foreground truncate">
-              {userEmail}
-            </div>
-          )}
-          <form action={signOut}>
-            <Button
-              type="submit"
-              variant="ghost"
-              size="sm"
-              className="w-full justify-start"
-            >
-              <LogOut className="w-4 h-4 mr-2" />
-              Sign out
-            </Button>
-          </form>
+        <div className="p-3">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-primary-text">
+                  <User className="w-4 h-4" />
+                </span>
+                <span className="flex-1 truncate text-left">
+                  {userEmail ?? "Account"}
+                </span>
+                <ChevronsUpDown className="w-4 h-4 shrink-0" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" side="top" className="w-56">
+              <DropdownMenuItem asChild>
+                <Link href="/app/account">
+                  <Settings className="w-4 h-4" />
+                  Account
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/help">
+                  <HelpCircle className="w-4 h-4" />
+                  Help
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <a
+                  href="https://www.carpecare.co.uk/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Home className="w-4 h-4" />
+                  Visit website
+                </a>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onClick={() => signOut()}>
+                <LogOut className="w-4 h-4" />
+                Sign out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </aside>
 
