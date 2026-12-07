@@ -2,8 +2,13 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/features/auth/server";
 import { getEffectiveMemberships } from "@/features/auth/guards";
 import { db } from "@/features/database";
-import { getOrganisationsForUser } from "@/features/database/queries";
+import {
+  getOrganisationsForUser,
+  getPendingShareRequestCountForCareHomeIds,
+  getUnreadNotificationCount,
+} from "@/features/database/queries";
 import { AppShell } from "@/features/dashboard/components/app-shell";
+import { expireOverdueShareRequests } from "./approvals/lib/expire-share-requests";
 
 export default async function AppLayout({
   children,
@@ -39,6 +44,13 @@ export default async function AppLayout({
 
   const organisations = await getOrganisationsForUser(db, result.userId);
 
+  await expireOverdueShareRequests();
+
+  const [unreadNotificationCount, pendingApprovalCount] = await Promise.all([
+    getUnreadNotificationCount(db, result.userId),
+    getPendingShareRequestCountForCareHomeIds(db, adminCareHomeIds),
+  ]);
+
   return (
     <AppShell
       userEmail={user.email}
@@ -48,6 +60,8 @@ export default async function AppLayout({
       itAdminCareHomeIds={itAdminCareHomeIds}
       personScopedCareHomeIds={personScopedCareHomeIds}
       organisations={organisations}
+      unreadNotificationCount={unreadNotificationCount}
+      pendingApprovalCount={pendingApprovalCount}
     >
       {children}
     </AppShell>

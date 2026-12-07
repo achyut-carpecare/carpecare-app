@@ -44,8 +44,7 @@ export function ShareLinkEmail({
         the link.
       </Text>
       <Text style={emailStyles.footer}>
-        If you were not expecting this email, you can safely ignore it. The
-        sender will be notified that the link was not used.
+        If you were not expecting this email, you can safely ignore it.
       </Text>
     </BaseEmail>
   );

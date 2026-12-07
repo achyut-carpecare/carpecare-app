@@ -1,12 +1,15 @@
 import { render } from "@react-email/components";
 import { resend, DEFAULT_FROM } from "./transporter";
 import { ShareLinkEmail } from "./templates/share-link";
-import { ShareNotificationEmail } from "./templates/share-notification";
 import { ShareOtpEmail } from "./templates/share-otp";
 import { InvitationEmail } from "./templates/invite-link";
 import { OrganisationInviteEmail } from "./templates/organisation-invite";
 import { PlatformInviteEmail } from "./templates/platform-invite";
 import { HelpRequestEmail } from "./templates/help-request";
+import { ShareRequestPendingEmail } from "./templates/share-request-pending";
+import { ShareRequestApprovedEmail } from "./templates/share-request-approved";
+import { ShareRequestDeclinedEmail } from "./templates/share-request-declined";
+import { ShareRequestExpiredEmail } from "./templates/share-request-expired";
 
 export * from "./lib/crypto";
 
@@ -73,44 +76,137 @@ export async function sendShareLinkEmail({
   return data;
 }
 
-export async function sendShareNotificationEmail({
+export async function sendShareRequestPendingEmail({
   to,
   careHomeName,
   staffName,
   patientName,
   recipientEmail,
-  expiresAt,
-  recordId,
-  recordUrl,
+  approvalsUrl,
 }: {
   to: string;
   careHomeName: string;
   staffName: string;
   patientName: string;
   recipientEmail: string;
-  expiresAt: string;
-  recordId: string;
-  recordUrl: string;
+  approvalsUrl: string;
 }) {
   const html = await render(
-    ShareNotificationEmail({
+    ShareRequestPendingEmail({
       careHomeName,
       staffName,
       patientName,
       recipientEmail,
-      expiresAt,
-      recordId,
+      approvalsUrl,
+    }),
+  );
+
+  const data = await sendEmail({
+    to,
+    subject: `${staffName} wants to share a record at ${careHomeName}`,
+    html,
+  });
+
+  console.log("Share request pending email sent:", data?.id, "to:", to);
+  return data;
+}
+
+export async function sendShareRequestApprovedEmail({
+  to,
+  careHomeName,
+  patientName,
+  recipientEmail,
+  recordUrl,
+}: {
+  to: string;
+  careHomeName: string;
+  patientName: string;
+  recipientEmail: string;
+  recordUrl: string;
+}) {
+  const html = await render(
+    ShareRequestApprovedEmail({
+      careHomeName,
+      patientName,
+      recipientEmail,
       recordUrl,
     }),
   );
 
   const data = await sendEmail({
     to,
-    subject: `${staffName} shared a record at ${careHomeName}`,
+    subject: "Your share request was approved",
     html,
   });
 
-  console.log("Share notification email sent:", data?.id, "to:", to);
+  console.log("Share request approved email sent:", data?.id, "to:", to);
+  return data;
+}
+
+export async function sendShareRequestDeclinedEmail({
+  to,
+  careHomeName,
+  patientName,
+  recipientEmail,
+  declineReason,
+  recordUrl,
+}: {
+  to: string;
+  careHomeName: string;
+  patientName: string;
+  recipientEmail: string;
+  declineReason?: string | null;
+  recordUrl: string;
+}) {
+  const html = await render(
+    ShareRequestDeclinedEmail({
+      careHomeName,
+      patientName,
+      recipientEmail,
+      declineReason,
+      recordUrl,
+    }),
+  );
+
+  const data = await sendEmail({
+    to,
+    subject: "Your share request was declined",
+    html,
+  });
+
+  console.log("Share request declined email sent:", data?.id, "to:", to);
+  return data;
+}
+
+export async function sendShareRequestExpiredEmail({
+  to,
+  careHomeName,
+  patientName,
+  recipientEmail,
+  recordUrl,
+}: {
+  to: string;
+  careHomeName: string;
+  patientName: string;
+  recipientEmail: string;
+  recordUrl: string;
+}) {
+  const html = await render(
+    ShareRequestExpiredEmail({
+      careHomeName,
+      patientName,
+      recipientEmail,
+      recordUrl,
+    }),
+  );
+
+  const data = await sendEmail({
+    to,
+    subject: "A share request expired unreviewed",
+    html,
+  });
+
+  console.log("Share request expired email sent:", data?.id, "to:", to);
   return data;
 }
 

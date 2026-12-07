@@ -19,14 +19,19 @@ import { toast } from "@/components/ui/sonner";
 
 interface ShareDialogProps {
   seizureRecordId: string;
+  approvedRecipients?: string[];
 }
 
-export function ShareDialog({ seizureRecordId }: ShareDialogProps) {
+export function ShareDialog({
+  seizureRecordId,
+  approvedRecipients = [],
+}: ShareDialogProps) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [expiresInDays, setExpiresInDays] = useState("7");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [pendingApproval, setPendingApproval] = useState(false);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -45,6 +50,13 @@ export function ShareDialog({ seizureRecordId }: ShareDialogProps) {
       return;
     }
 
+    if (result.pendingApproval) {
+      setSentTo(email);
+      setPendingApproval(true);
+      toast.success("Sent for approval");
+      return;
+    }
+
     if (result.share) {
       setSentTo(result.share.recipientEmail ?? email);
       toast.success("Secure link sent to recipient");
@@ -58,6 +70,7 @@ export function ShareDialog({ seizureRecordId }: ShareDialogProps) {
       setEmail("");
       setExpiresInDays("7");
       setSentTo(null);
+      setPendingApproval(false);
     }, 200);
   }
 
@@ -85,10 +98,22 @@ export function ShareDialog({ seizureRecordId }: ShareDialogProps) {
                   <Check className="w-6 h-6 text-green-600" />
                 </div>
                 <div className="text-center space-y-1">
-                  <p className="font-medium">Secure link sent</p>
+                  <p className="font-medium">
+                    {pendingApproval ? "Sent for approval" : "Secure link sent"}
+                  </p>
                   <p className="text-sm text-muted-foreground">
-                    A verification-protected link has been emailed to{" "}
-                    <strong>{sentTo}</strong>.
+                    {pendingApproval ? (
+                      <>
+                        An establishment admin will review this before it goes
+                        out to <strong>{sentTo}</strong>. You&apos;ll be
+                        notified once it&apos;s reviewed.
+                      </>
+                    ) : (
+                      <>
+                        A verification-protected link has been emailed to{" "}
+                        <strong>{sentTo}</strong>.
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -103,8 +128,20 @@ export function ShareDialog({ seizureRecordId }: ShareDialogProps) {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="dr.rivera@example.com"
                     className="rounded-xl"
+                    list={
+                      approvedRecipients.length > 0
+                        ? "approved-recipients"
+                        : undefined
+                    }
                     required
                   />
+                  {approvedRecipients.length > 0 && (
+                    <datalist id="approved-recipients">
+                      {approvedRecipients.map((recipientEmail) => (
+                        <option key={recipientEmail} value={recipientEmail} />
+                      ))}
+                    </datalist>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="expires">Expires in (days)</Label>

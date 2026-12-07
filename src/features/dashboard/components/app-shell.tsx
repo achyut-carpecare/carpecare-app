@@ -5,8 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
+  Bell,
   Briefcase,
   Building2,
+  ClipboardCheck,
   HelpCircle,
   Home,
   LayoutDashboard,
@@ -18,6 +20,7 @@ import {
   UserCog,
   X,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { signOut } from "@/features/auth/actions";
@@ -47,6 +50,8 @@ interface AppShellProps {
   itAdminCareHomeIds?: string[];
   personScopedCareHomeIds?: string[];
   organisations?: Organisation[];
+  unreadNotificationCount?: number;
+  pendingApprovalCount?: number;
   children: React.ReactNode;
 }
 
@@ -54,6 +59,7 @@ interface NavItem {
   name: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
+  badge?: number;
 }
 
 function resolveHref(item: NavItem, currentCareHomeId: string | undefined) {
@@ -80,6 +86,8 @@ export function AppShell({
   itAdminCareHomeIds = [],
   personScopedCareHomeIds = [],
   organisations = [],
+  unreadNotificationCount = 0,
+  pendingApprovalCount = 0,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -155,6 +163,25 @@ export function AppShell({
     { name: "Residents", href: "/patients", icon: Users },
     { name: "All events", href: "/events", icon: Activity },
     { name: "Members", href: "/members", icon: UserCog },
+  ];
+
+  const crossWorkspaceNavItems: NavItem[] = [
+    {
+      name: "Notifications",
+      href: "/app/notifications",
+      icon: Bell,
+      badge: unreadNotificationCount,
+    },
+    ...(adminCareHomeIds.length > 0
+      ? [
+          {
+            name: "Approvals",
+            href: "/app/approvals",
+            icon: ClipboardCheck,
+            badge: pendingApprovalCount,
+          },
+        ]
+      : []),
   ];
 
   const adminItems: NavItem[] = [
@@ -247,6 +274,37 @@ export function AppShell({
                 </span>
               </div>
             )}
+          </div>
+
+          <div className="space-y-1">
+            {crossWorkspaceNavItems.map((item) => {
+              const active = pathname.startsWith(item.href);
+              const Icon = item.icon;
+
+              return (
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
+                    active
+                      ? "bg-primary/10 text-primary font-semibold"
+                      : "text-muted-foreground hover:bg-muted"
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span className="flex-1">{item.name}</span>
+                  {!!item.badge && (
+                    <Badge
+                      variant="secondary"
+                      className="rounded-full px-1.5 min-w-5 justify-center"
+                    >
+                      {item.badge > 99 ? "99+" : item.badge}
+                    </Badge>
+                  )}
+                </Link>
+              );
+            })}
           </div>
 
           {showWorkspaceNav && (

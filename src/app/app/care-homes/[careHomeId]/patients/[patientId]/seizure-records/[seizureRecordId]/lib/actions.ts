@@ -3,20 +3,23 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/features/database";
 import {
+  createNotifications,
   createSeizureRecordShare,
+  createSeizureRecordShareRequest,
   deleteSeizureRecordById,
   deleteSeizureRecordShareById,
-  getCareHomeMembersWithProfiles,
-  getOrganisationMembers,
+  getShareRequestReviewerIds,
   getSeizureRecordWithDetails,
   updateSeizureRecordById,
+  upsertApprovedRecipient,
 } from "@/features/database/queries";
 import {
   generateToken,
   hashToken,
   sendShareLinkEmail,
-  sendShareNotificationEmail,
+  sendShareRequestPendingEmail,
 } from "@/features/email";
+import { SHARE_REQUEST_EXPIRY_DAYS } from "@/features/email/lib/constants";
 import { formatDateTime, formatName } from "@/features/dashboard/lib/format";
 import { requirePatientMutationAccess } from "@/features/auth/guards";
 import { getAuthUserEmailsByIds } from "@/features/auth/admin";
@@ -64,7 +67,84 @@ export async function createSeizureRecordShareAction({
     const membership = auth.memberships.find(
       (m) => m.careHome.id === careHome.id,
     );
-    const isStaffShare = membership?.role === "member";
+    // Org-cascade admins never hold a direct care_home_members row, so an
+    // undefined membership here only ever means "cascade admin" - they
+    // always send immediately, same as a direct admin.
+    const requiresApproval = membership?.role === "member";
+
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
+    if (!appUrl) {
+      return {
+        error: "App URL is not configured. Please set NEXT_PUBLIC_APP_URL.",
+      };
+    }
+
+    if (requiresApproval) {
+      const reviewDeadline = new Date();
+      reviewDeadline.setDate(
+        reviewDeadline.getDate() + SHARE_REQUEST_EXPIRY_DAYS,
+      );
+
+      const request = await createSeizureRecordShareRequest(db, {
+        seizureRecordId,
+        requestedBy: auth.userId,
+        recipientEmail: trimmedEmail,
+        expiresInDays,
+        reviewDeadline: reviewDeadline.toISOString(),
+      });
+
+      // Best-effort: the request itself is already saved and will show up
+      // on the approvals page even if this notify step fails.
+      try {
+        const reviewerIds = await getShareRequestReviewerIds(db, careHome);
+        const approvalsUrl = `${appUrl}/app/approvals`;
+        const staffName = formatName(
+          auth.profile.firstName,
+          auth.profile.lastName,
+        );
+        const patientName = formatName(patient.firstName, patient.lastName);
+
+        await createNotifications(
+          db,
+          reviewerIds.map((reviewerId) => ({
+            userId: reviewerId,
+            type: "share_request_pending",
+            title: `${staffName} wants to share a record`,
+            body: `${patientName}'s seizure record, to be sent to ${trimmedEmail}.`,
+            link: "/app/approvals",
+          })),
+        );
+
+        const reviewerEmailById = await getAuthUserEmailsByIds(reviewerIds);
+        await Promise.all(
+          reviewerIds.map((reviewerId) => {
+            const reviewerEmail = reviewerEmailById.get(reviewerId);
+            if (!reviewerEmail) return Promise.resolve();
+            return sendShareRequestPendingEmail({
+              to: reviewerEmail,
+              careHomeName: careHome.name ?? "Carpe Care",
+              staffName,
+              patientName,
+              recipientEmail: trimmedEmail,
+              approvalsUrl,
+            });
+          }),
+        );
+      } catch (notifyError) {
+        console.error(
+          "Failed to notify reviewers of share request:",
+          notifyError,
+        );
+      }
+
+      // Revalidate the whole /app layout, not just this page - reviewers'
+      // pending-approvals bell badge is rendered by src/app/app/layout.tsx
+      // on every route, and it needs to reflect this new request.
+      revalidatePath("/app", "layout");
+      revalidatePath(`/app/care-homes/${careHome.id}/patients/${patient.id}`);
+
+      return { success: true, pendingApproval: true, request };
+    }
 
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + expiresInDays);
@@ -79,13 +159,6 @@ export async function createSeizureRecordShareAction({
       linkTokenHash,
       sharedBy: auth.userId,
     });
-
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
-    if (!appUrl) {
-      return {
-        error: "App URL is not configured. Please set NEXT_PUBLIC_APP_URL.",
-      };
-    }
 
     const shareUrl = `${appUrl}/share/${share.id}?token=${rawLinkToken}`;
 
@@ -104,56 +177,17 @@ export async function createSeizureRecordShareAction({
       return { error: "Failed to send the share email. Please try again." };
     }
 
-    if (isStaffShare) {
-      // Best-effort: staff can still share immediately, no approval
-      // bottleneck - admins just get a heads-up. Never block or fail the
-      // share itself if this doesn't go out.
-      try {
-        const membersWithProfiles = await getCareHomeMembersWithProfiles(
-          db,
-          careHome.id,
-        );
-        const directAdminIds = membersWithProfiles
-          .filter((m) => m.member.role === "admin")
-          .map((m) => m.profile.id);
-
-        // Org Admins who manage this establishment purely via the org
-        // cascade (no direct care_home_members row) should hear about
-        // staff shares too - they're full admins here either way.
-        const orgAdminIds = careHome.organisationId
-          ? (await getOrganisationMembers(db, careHome.organisationId)).map(
-              (m) => m.userId,
-            )
-          : [];
-
-        const adminIds = Array.from(
-          new Set([...directAdminIds, ...orgAdminIds]),
-        );
-        const adminEmailById = await getAuthUserEmailsByIds(adminIds);
-        const recordUrl = `${appUrl}/app/care-homes/${careHome.id}/patients/${patient.id}/seizure-records/${seizureRecordId}`;
-
-        await Promise.all(
-          adminIds.map((adminId) => {
-            const adminEmail = adminEmailById.get(adminId);
-            if (!adminEmail) return Promise.resolve();
-            return sendShareNotificationEmail({
-              to: adminEmail,
-              careHomeName: careHome.name ?? "Carpe Care",
-              staffName: formatName(
-                auth.profile!.firstName,
-                auth.profile!.lastName,
-              ),
-              patientName: formatName(patient.firstName, patient.lastName),
-              recipientEmail: trimmedEmail,
-              expiresAt: formatDateTime(share.expiresAt),
-              recordId: seizureRecordId,
-              recordUrl,
-            });
-          }),
-        );
-      } catch (notifyError) {
-        console.error("Failed to notify admins of staff share:", notifyError);
-      }
+    // Best-effort: the share has already been created and emailed above -
+    // never report failure for what is otherwise a successful share just
+    // because the recipient-directory convenience write had a problem.
+    try {
+      await upsertApprovedRecipient(db, {
+        patientId: patient.id,
+        email: trimmedEmail,
+        addedBy: auth.userId,
+      });
+    } catch (recipientError) {
+      console.error("Failed to save approved recipient:", recipientError);
     }
 
     revalidatePath(`/app/care-homes/${careHome.id}/patients/${patient.id}`);

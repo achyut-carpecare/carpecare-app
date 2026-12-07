@@ -6,6 +6,7 @@ import { createClient } from "@/features/auth/server";
 import { requirePatientAccess } from "@/features/auth/guards";
 import { db } from "@/features/database";
 import {
+  getApprovedRecipientsForPatient,
   getCareHomeById,
   getPatientById,
   getSeizureRecordWithDetails,
@@ -78,6 +79,10 @@ export default async function SeizureRecordPage({
     ? await getSignedVideoUrl(file.s3Key, 300)
     : null;
 
+  const approvedRecipients = (
+    await getApprovedRecipientsForPatient(db, patientId)
+  ).map((r) => r.email);
+
   return (
     <div className="space-y-6">
       <Link
@@ -93,7 +98,10 @@ export default async function SeizureRecordPage({
         subtitle={`${formatDateTime(seizureRecord.recordedAt)} · Recorded by ${formatName(recorder?.firstName, recorder?.lastName)}`}
         actions={
           <>
-            <ShareDialog seizureRecordId={seizureRecordId} />
+            <ShareDialog
+              seizureRecordId={seizureRecordId}
+              approvedRecipients={approvedRecipients}
+            />
             <EditSeizureRecordDialog
               careHomeId={careHomeId}
               patientId={patientId}

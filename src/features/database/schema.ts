@@ -31,6 +31,12 @@ export const careHomeKind = pgEnum("care_home_kind", [
   "domiciliary",
   "residential",
 ]);
+export const shareRequestStatus = pgEnum("share_request_status", [
+  "pending",
+  "approved",
+  "declined",
+  "expired",
+]);
 export const careHomeMemberAccessMode = pgEnum("care_home_member_access_mode", [
   "home_wide",
   "person_scoped",
@@ -82,6 +88,103 @@ export const seizureRecordShares = pgTable(
       foreignColumns: [userProfiles.id],
       name: "seizure_record_shares_shared_by_fkey",
     }),
+  ],
+);
+
+export const seizureRecordShareRequests = pgTable(
+  "seizure_record_share_requests",
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    seizureRecordId: uuid("seizure_record_id"),
+    requestedBy: uuid("requested_by"),
+    recipientEmail: varchar("recipient_email").notNull(),
+    expiresInDays: integer("expires_in_days").notNull(),
+    status: shareRequestStatus().default("pending").notNull(),
+    reviewedBy: uuid("reviewed_by"),
+    reviewedAt: timestamp("reviewed_at", { mode: "string" }),
+    declineReason: text("decline_reason"),
+    resultingShareId: uuid("resulting_share_id"),
+    reviewDeadline: timestamp("review_deadline", { mode: "string" }).notNull(),
+    createdAt: timestamp("created_at", { mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.seizureRecordId],
+      foreignColumns: [seizureRecords.id],
+      name: "seizure_record_share_requests_seizure_record_id_fkey",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.requestedBy],
+      foreignColumns: [userProfiles.id],
+      name: "seizure_record_share_requests_requested_by_fkey",
+    }).onDelete("set null"),
+    foreignKey({
+      columns: [table.reviewedBy],
+      foreignColumns: [userProfiles.id],
+      name: "seizure_record_share_requests_reviewed_by_fkey",
+    }).onDelete("set null"),
+    foreignKey({
+      columns: [table.resultingShareId],
+      foreignColumns: [seizureRecordShares.id],
+      name: "seizure_record_share_requests_resulting_share_id_fkey",
+    }).onDelete("set null"),
+  ],
+);
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    userId: uuid("user_id").notNull(),
+    type: varchar().notNull(),
+    title: varchar().notNull(),
+    body: text(),
+    link: varchar(),
+    readAt: timestamp("read_at", { mode: "string" }),
+    createdAt: timestamp("created_at", { mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [userProfiles.id],
+      name: "notifications_user_id_fkey",
+    }).onDelete("cascade"),
+  ],
+);
+
+export const patientApprovedRecipients = pgTable(
+  "patient_approved_recipients",
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    patientId: uuid("patient_id").notNull(),
+    email: varchar().notNull(),
+    addedBy: uuid("added_by"),
+    createdAt: timestamp("created_at", { mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.patientId],
+      foreignColumns: [patients.id],
+      name: "patient_approved_recipients_patient_id_fkey",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.addedBy],
+      foreignColumns: [userProfiles.id],
+      name: "patient_approved_recipients_added_by_fkey",
+    }).onDelete("set null"),
+    unique("patient_approved_recipients_patient_id_email_key").on(
+      table.patientId,
+      table.email,
+    ),
   ],
 );
 
