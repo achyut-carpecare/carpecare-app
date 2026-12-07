@@ -256,7 +256,9 @@ export function AppShell({
         <div className="p-4 border-b border-border">
           <Link href="/app" className="flex items-center gap-2">
             <Image src="/logo.png" alt="" width={28} height={28} priority />
-            <span className="font-semibold text-lg">Carpe Care</span>
+            <span className="font-heading font-semibold text-lg text-primary-text">
+              Carpe Care
+            </span>
           </Link>
         </div>
 

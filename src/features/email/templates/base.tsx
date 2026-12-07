@@ -19,16 +19,20 @@ const logoUrl = process.env.NEXT_PUBLIC_APP_URL
   : null;
 
 /**
- * Carpe Care brand — aligned with globals.css / site theme. Teal/orange are
- * the brand palette; primaryForeground is dark rather than white because
- * white text fails contrast against both brand colours (~2:1). Cream is
- * deliberately not used anywhere, including background - flagged by tester
- * feedback as unsuitable for people with epilepsy or other cognitive
- * conditions.
+ * Carpe Care brand — aligned with globals.css / site theme and the live
+ * carpecare.co.uk site: teal ("text") carries the logo/headings/links,
+ * orange ("primary") is the button/CTA colour - matching how the actual
+ * website uses them ("About us", "Learn more", "Submit" are all orange
+ * there; the logo and nav are teal). primaryForeground is dark rather
+ * than white because white text fails contrast against both brand
+ * colours (~2:1). Cream is deliberately not used anywhere, including
+ * background - flagged by tester feedback as unsuitable for people with
+ * epilepsy or other cognitive conditions.
  */
 export const brand = {
-  primary: "#6cb4bd",
+  primary: "#fca05e",
   primaryForeground: "#0f172a",
+  text: "#36747c",
   secondary: "#0f172a",
   muted: "#6b7280",
   border: "#e5e7eb",
@@ -99,7 +103,7 @@ const container = {
 
 const headerSection = {
   padding: "20px 24px",
-  backgroundColor: brand.primary,
+  backgroundColor: brand.background,
   borderBottom: `2px solid ${brand.borderLight}`,
 };
 
@@ -107,7 +111,7 @@ const headerBrand = {
   margin: 0,
   fontSize: "20px",
   fontWeight: "bold" as const,
-  color: brand.primaryForeground,
+  color: brand.text,
   letterSpacing: "0.02em",
 };
 
@@ -164,7 +168,7 @@ export const emailStyles = {
     padding: "24px 0",
   },
   link: {
-    color: brand.primary,
+    color: brand.text,
     fontSize: "14px",
     textDecoration: "underline",
     wordBreak: "break-all" as const,

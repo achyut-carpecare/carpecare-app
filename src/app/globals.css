@@ -57,26 +57,28 @@
   --font-sans: "Hiragino Sans", var(--font-noto-sans-jp), sans-serif;
   --font-heading: "Hiragino Sans", var(--font-noto-sans-jp), sans-serif;
 
-  /* Carpe Care brand palette. Teal is the primary brand colour; orange is
-     the secondary/complementary accent from the logo. Cream (#fffcf0) is
-     deliberately not used anywhere, including as a background - tester
-     feedback flagged it as unsuitable for people with epilepsy or other
-     cognitive conditions, so backgrounds stay plain white. Button/badge
-     text pairs with brand colours use the dark foreground rather than
-     white: both teal (#6cb4bd) and orange (#fca05e) are too light for
-     white text to meet accessible contrast (~2:1), while the dark
-     foreground clears 6:1+ against either. */
+  /* Carpe Care brand palette, matching the live carpecare.co.uk site: teal
+     carries headings/nav/links/brand text (see --primary-text below),
+     while orange is the button/CTA colour ("About us", "Learn more",
+     "Submit" are all orange there). Cream (#fffcf0) is deliberately not
+     used anywhere, including as a background - tester feedback flagged it
+     as unsuitable for people with epilepsy or other cognitive conditions,
+     so backgrounds stay plain white. Button/badge text pairs with brand
+     colours use the dark foreground rather than white: both teal
+     (#6cb4bd) and orange (#fca05e) are too light for white text to meet
+     accessible contrast (~2:1), while the dark foreground clears 6:1+
+     against either. */
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: #6cb4bd;
+  --primary: #fca05e;
   --primary-foreground: oklch(0.145 0 0);
-  /* A darkened, more saturated derivative of the brand teal, used only
-     where teal needs to be legible as foreground text/icon colour on a
-     light surface (links, active nav labels, card icons) - the brand
+  /* A darkened, more saturated derivative of the brand teal, used where
+     teal needs to be legible as foreground text/icon colour on a light
+     surface (links, active nav labels, headings, card icons) - the brand
      teal itself (#6cb4bd) only clears ~2.4:1 against white, well under
      the ~4.5:1 WCAG threshold for text. This clears ~5.3:1. */
   --primary-text: #36747c;
@@ -89,7 +91,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: #6cb4bd;
+  --ring: #fca05e;
   --chart-1: #6cb4bd;
   --chart-2: #fca05e;
   --chart-3: #a1ced0;
@@ -98,12 +100,12 @@
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: #6cb4bd;
+  --sidebar-primary: #fca05e;
   --sidebar-primary-foreground: oklch(0.145 0 0);
   --sidebar-accent: #d9eced;
   --sidebar-accent-foreground: oklch(0.145 0 0);
   --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: #6cb4bd;
+  --sidebar-ring: #fca05e;
 }
 
 .dark {
@@ -113,7 +115,7 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: #6cb4bd;
+  --primary: #fca05e;
   --primary-foreground: oklch(0.145 0 0);
   /* Lighter than --primary-text's light-mode value - on a dark background
      the teal needs to be lighter, not darker, to stay legible. */
@@ -127,7 +129,7 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: #6cb4bd;
+  --ring: #fca05e;
   --chart-1: #6cb4bd;
   --chart-2: #fca05e;
   --chart-3: #a1ced0;
@@ -135,12 +137,12 @@
   --chart-5: #d9eced;
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: #6cb4bd;
+  --sidebar-primary: #fca05e;
   --sidebar-primary-foreground: oklch(0.145 0 0);
   --sidebar-accent: #3d6269;
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: #6cb4bd;
+  --sidebar-ring: #fca05e;
 }
 
 @layer utilities {

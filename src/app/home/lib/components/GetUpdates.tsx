@@ -15,21 +15,24 @@ export function GetUpdates() {
   };
 
   return (
-    <section id="updates" className="w-full bg-muted/30 py-20 md:py-28">
+    <section
+      id="updates"
+      className="w-full bg-gradient-to-br from-[#2c5d64] to-[#6cb4bd] py-20 md:py-28"
+    >
       <div className="layout-content px-4">
         <div className="layout-center flex flex-col items-center text-center">
-          <div className="flex size-12 items-center justify-center rounded-full bg-primary/10">
-            <Bell className="size-6 text-primary-text" />
+          <div className="flex size-12 items-center justify-center rounded-full bg-white/15">
+            <Bell className="size-6 text-white" />
           </div>
 
           <h2
-            className="mt-6 text-3xl font-bold tracking-tight text-foreground sm:text-4xl"
+            className="mt-6 text-3xl font-bold tracking-tight text-white sm:text-4xl"
             style={{ fontFamily: "var(--font-heading)" }}
           >
             Get Updates
           </h2>
 
-          <p className="mt-3 text-muted-foreground">
+          <p className="mt-3 text-white/80">
             Be the first to hear the latest Carpe Care updates.
           </p>
 

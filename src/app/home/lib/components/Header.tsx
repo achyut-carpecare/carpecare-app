@@ -23,7 +23,7 @@ export async function Header() {
         <div className="layout-center flex h-16 items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <span
-              className="text-xl font-bold tracking-tight text-foreground"
+              className="text-xl font-bold tracking-tight text-primary-text"
               style={{ fontFamily: "var(--font-heading)" }}
             >
               Carpe Care

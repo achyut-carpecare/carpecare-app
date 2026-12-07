@@ -10,7 +10,7 @@ export function Footer() {
         <div className="layout-center flex flex-col items-center gap-6">
           <div className="flex flex-col items-center gap-2">
             <span
-              className="text-lg font-bold tracking-tight text-foreground"
+              className="text-lg font-bold tracking-tight text-primary-text"
               style={{ fontFamily: "var(--font-heading)" }}
             >
               Carpe Care
