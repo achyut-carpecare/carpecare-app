@@ -61,6 +61,7 @@ export async function getSeizureRecordsForCareHome(
       recordedAt: schema.seizureRecords.recordedAt,
       durationSeconds: schema.seizureRecords.durationSeconds,
       seizureType: schema.seizureRecords.seizureType,
+      videoId: schema.seizureRecords.videoId,
       recorderFirstName: schema.userProfiles.firstName,
       recorderLastName: schema.userProfiles.lastName,
     })

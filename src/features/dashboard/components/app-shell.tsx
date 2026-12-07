@@ -437,10 +437,14 @@ export function AppShell({
             size="sm"
             className="w-full justify-start"
           >
-            <Link href="/home">
+            <a
+              href="https://www.carpecare.co.uk/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <Home className="w-4 h-4 mr-2" />
               Visit website
-            </Link>
+            </a>
           </Button>
           {userEmail && (
             <div className="text-xs text-muted-foreground truncate">

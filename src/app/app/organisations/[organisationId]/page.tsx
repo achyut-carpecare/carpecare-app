@@ -18,6 +18,7 @@ import {
 } from "@/features/database/queries";
 import { PageHeader } from "@/features/dashboard/components/page-header";
 import { AccessDenied } from "@/features/dashboard/components/access-denied";
+import { InfoTooltip } from "@/features/dashboard/components/info-tooltip";
 import { formatCareHomeKind } from "@/features/dashboard/lib/format";
 import { AddCareHomeToOrgDialog } from "./components/add-care-home-to-org-dialog";
 import { AttachCareHomeDialog } from "./components/attach-care-home-dialog";
@@ -208,7 +209,14 @@ export default async function OrganisationPage({
 
       <Card className="rounded-2xl">
         <CardHeader className="pb-3 flex flex-row items-center justify-between">
-          <CardTitle className="text-lg">Organisation Admins</CardTitle>
+          <CardTitle className="text-lg flex items-center gap-1.5">
+            Organisation Admins
+            <InfoTooltip title="Organisation Admins">
+              An Organisation Admin automatically gets full Admin access at
+              every establishment under this organisation, even without being
+              added there directly.
+            </InfoTooltip>
+          </CardTitle>
           <div className="flex items-center gap-2">
             <InviteOrgAdminDialog organisationId={organisationId} />
             <AddOrgMemberDialog

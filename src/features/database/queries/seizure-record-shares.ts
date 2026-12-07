@@ -29,6 +29,31 @@ export async function getSeizureRecordShares(
     .offset(offset ?? 0);
 }
 
+/**
+ * Which of these seizure records have ever had a share created for them
+ * (sent and possibly since expired) - a simple yes/no fact, not a listing,
+ * for places like the events table that just need to flag "shared".
+ */
+export async function getSeizureRecordIdsWithShares(
+  db: DB,
+  seizureRecordIds: string[],
+): Promise<Set<string>> {
+  if (seizureRecordIds.length === 0) return new Set();
+
+  const rows = await db
+    .selectDistinct({
+      seizureRecordId: schema.seizureRecordShares.seizureRecordId,
+    })
+    .from(schema.seizureRecordShares)
+    .where(
+      inArray(schema.seizureRecordShares.seizureRecordId, seizureRecordIds),
+    );
+
+  return new Set(
+    rows.map((r) => r.seizureRecordId).filter((id): id is string => !!id),
+  );
+}
+
 export async function getSeizureRecordShareById(
   db: DB,
   id: string,

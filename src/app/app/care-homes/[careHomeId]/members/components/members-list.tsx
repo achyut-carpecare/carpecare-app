@@ -26,6 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { InfoTooltip } from "@/features/dashboard/components/info-tooltip";
 import {
   removeMemberAction,
   resendInvitationAction,
@@ -148,8 +149,28 @@ export function MembersList({
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Access</TableHead>
+                <TableHead>
+                  <span className="inline-flex items-center gap-1.5">
+                    Role
+                    <InfoTooltip title="Role">
+                      Admin can manage everything at this establishment. IT
+                      Admin can manage staff logins but not residents or
+                      clinical data. Member can log events for the residents
+                      they have access to.
+                    </InfoTooltip>
+                  </span>
+                </TableHead>
+                <TableHead>
+                  <span className="inline-flex items-center gap-1.5">
+                    Access
+                    <InfoTooltip title="Access">
+                      &quot;Everyone&quot; means this member can see every
+                      resident at this establishment. &quot;Specific
+                      residents&quot; limits them to only the residents
+                      they&apos;ve been granted.
+                    </InfoTooltip>
+                  </span>
+                </TableHead>
                 {canManageAccounts && (
                   <TableHead className="text-right">Actions</TableHead>
                 )}

@@ -10,6 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,9 +27,11 @@ import {
   getSeizureRecordsForCareHome,
   countSeizureRecordsForCareHome,
   getDistinctSeizureTypesForCareHome,
+  getSeizureRecordIdsWithShares,
 } from "@/features/database/queries";
 import { PageHeader } from "@/features/dashboard/components/page-header";
 import { AccessDenied } from "@/features/dashboard/components/access-denied";
+import { InfoTooltip } from "@/features/dashboard/components/info-tooltip";
 import {
   formatDateTime,
   formatDuration,
@@ -147,6 +150,11 @@ export default async function EventsPage({
     ? allPatients.filter((p) => grantedPatientIds!.includes(p.id))
     : allPatients;
 
+  const sharedRecordIds = await getSeizureRecordIdsWithShares(
+    db,
+    records.map((r) => r.id),
+  );
+
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const queryFilters = { patientId, type, from, to };
 
@@ -253,6 +261,24 @@ export default async function EventsPage({
                   <TableHead>Type</TableHead>
                   <TableHead>Duration</TableHead>
                   <TableHead>Recorded by</TableHead>
+                  <TableHead>
+                    <span className="inline-flex items-center gap-1.5">
+                      Video
+                      <InfoTooltip title="Video">
+                        Whether a video was attached when this event was
+                        recorded.
+                      </InfoTooltip>
+                    </span>
+                  </TableHead>
+                  <TableHead>
+                    <span className="inline-flex items-center gap-1.5">
+                      Shared with medic
+                      <InfoTooltip title="Shared with medic">
+                        Whether a secure link to this record has ever been sent
+                        to a medic, even if that link has since expired.
+                      </InfoTooltip>
+                    </span>
+                  </TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -280,6 +306,12 @@ export default async function EventsPage({
                         record.recorderFirstName,
                         record.recorderLastName,
                       )}
+                    </TableCell>
+                    <TableCell>
+                      <YesNoBadge value={!!record.videoId} />
+                    </TableCell>
+                    <TableCell>
+                      <YesNoBadge value={sharedRecordIds.has(record.id)} />
                     </TableCell>
                     <TableCell className="text-right">
                       <Button
@@ -346,5 +378,13 @@ export default async function EventsPage({
         </div>
       )}
     </div>
+  );
+}
+
+function YesNoBadge({ value }: { value: boolean }) {
+  return (
+    <Badge variant={value ? "secondary" : "outline"} className="rounded-full">
+      {value ? "Yes" : "No"}
+    </Badge>
   );
 }

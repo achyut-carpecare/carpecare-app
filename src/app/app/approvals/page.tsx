@@ -15,6 +15,7 @@ import { db } from "@/features/database";
 import { getPendingShareRequestsForCareHomeIds } from "@/features/database/queries";
 import { PageHeader } from "@/features/dashboard/components/page-header";
 import { AccessDenied } from "@/features/dashboard/components/access-denied";
+import { InfoTooltip } from "@/features/dashboard/components/info-tooltip";
 import { formatDateTime, formatName } from "@/features/dashboard/lib/format";
 import { expireOverdueShareRequests } from "./lib/expire-share-requests";
 import { ShareApprovalActions } from "./components/share-approval-actions";
@@ -64,6 +65,11 @@ export default async function ApprovalsPage() {
           <CardTitle className="text-lg flex items-center gap-2">
             <ClipboardCheck className="w-5 h-5 text-primary" />
             Pending requests
+            <InfoTooltip title="Share approvals">
+              When a staff member shares a record with a medic, it waits here
+              first. Approve sends the link, Decline blocks it, and an
+              unreviewed request expires automatically after 7 days.
+            </InfoTooltip>
           </CardTitle>
         </CardHeader>
         <CardContent>
