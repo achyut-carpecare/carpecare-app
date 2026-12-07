@@ -59,7 +59,7 @@ function TimelineEvent({
       <div
         className={[
           "absolute -left-[22px] top-2 w-3 h-3 rounded-full border-2 border-background shadow-sm",
-          isSeizure ? "bg-amber-500" : "bg-primary",
+          isSeizure ? "bg-[#fca05e]" : "bg-primary",
         ].join(" ")}
       />
       <Card className="rounded-xl">

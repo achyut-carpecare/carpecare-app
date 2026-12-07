@@ -45,8 +45,8 @@ export function DotCalendar({ eventDays }: DotCalendarProps) {
                 count === 0
                   ? "bg-muted"
                   : count === 1
-                    ? "bg-amber-500"
-                    : "bg-orange-700",
+                    ? "bg-[#fdc193]"
+                    : "bg-[#fca05e]",
               ].join(" ")}
             />
           );

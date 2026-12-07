@@ -49,38 +49,54 @@
 }
 
 :root {
+  /* Brand typeface: the system Hiragino Sans where it's actually installed
+     (Mac/iOS/Safari), falling back to the self-hosted Noto Sans JP
+     (loaded via next/font in layout.tsx as --font-noto-sans-jp)
+     everywhere else. */
+  --font-sans: "Hiragino Sans", var(--font-noto-sans-jp), sans-serif;
+  --font-heading: "Hiragino Sans", var(--font-noto-sans-jp), sans-serif;
+
+  /* Carpe Care brand palette. Teal is the primary brand colour; orange is
+     the secondary/complementary accent from the logo. Cream (#fffcf0) is
+     deliberately not used anywhere, including as a background - tester
+     feedback flagged it as unsuitable for people with epilepsy or other
+     cognitive conditions, so backgrounds stay plain white. Button/badge
+     text pairs with brand colours use the dark foreground rather than
+     white: both teal (#6cb4bd) and orange (#fca05e) are too light for
+     white text to meet accessible contrast (~2:1), while the dark
+     foreground clears 6:1+ against either. */
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.52 0.105 223.128);
-  --primary-foreground: oklch(0.984 0.019 200.873);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
+  --primary: #6cb4bd;
+  --primary-foreground: oklch(0.145 0 0);
+  --secondary: #a1ced0;
+  --secondary-foreground: oklch(0.145 0 0);
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --accent: #d9eced;
+  --accent-foreground: oklch(0.145 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.865 0.127 207.078);
-  --chart-2: oklch(0.715 0.143 215.221);
-  --chart-3: oklch(0.609 0.126 221.723);
-  --chart-4: oklch(0.52 0.105 223.128);
-  --chart-5: oklch(0.45 0.085 224.283);
+  --ring: #6cb4bd;
+  --chart-1: #6cb4bd;
+  --chart-2: #fca05e;
+  --chart-3: #a1ced0;
+  --chart-4: #fdc193;
+  --chart-5: #d9eced;
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.609 0.126 221.723);
-  --sidebar-primary-foreground: oklch(0.984 0.019 200.873);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-primary: #6cb4bd;
+  --sidebar-primary-foreground: oklch(0.145 0 0);
+  --sidebar-accent: #d9eced;
+  --sidebar-accent-foreground: oklch(0.145 0 0);
   --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar-ring: #6cb4bd;
 }
 
 .dark {
@@ -90,31 +106,31 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.45 0.085 224.283);
-  --primary-foreground: oklch(0.984 0.019 200.873);
-  --secondary: oklch(0.274 0.006 286.033);
+  --primary: #6cb4bd;
+  --primary-foreground: oklch(0.145 0 0);
+  --secondary: #3d6269;
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
   --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
+  --accent: #3d6269;
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.865 0.127 207.078);
-  --chart-2: oklch(0.715 0.143 215.221);
-  --chart-3: oklch(0.609 0.126 221.723);
-  --chart-4: oklch(0.52 0.105 223.128);
-  --chart-5: oklch(0.45 0.085 224.283);
+  --ring: #6cb4bd;
+  --chart-1: #6cb4bd;
+  --chart-2: #fca05e;
+  --chart-3: #a1ced0;
+  --chart-4: #fdc193;
+  --chart-5: #d9eced;
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.715 0.143 215.221);
-  --sidebar-primary-foreground: oklch(0.302 0.056 229.695);
-  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-primary: #6cb4bd;
+  --sidebar-primary-foreground: oklch(0.145 0 0);
+  --sidebar-accent: #3d6269;
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar-ring: #6cb4bd;
 }
 
 @layer utilities {

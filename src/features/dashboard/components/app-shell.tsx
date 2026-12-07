@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -254,7 +255,7 @@ export function AppShell({
       >
         <div className="p-4 border-b border-border">
           <Link href="/app" className="flex items-center gap-2">
-            <Home className="w-6 h-6 text-primary" />
+            <Image src="/logo.png" alt="" width={28} height={28} priority />
             <span className="font-semibold text-lg">Carpe Care</span>
           </Link>
         </div>

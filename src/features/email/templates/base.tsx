@@ -1,22 +1,38 @@
 import {
   Body,
+  Column,
   Container,
   Head,
   Html,
+  Img,
   Preview,
+  Row,
   Section,
   Text,
 } from "@react-email/components";
 import type { ReactNode } from "react";
 
-/** Carpe Care brand — aligned with globals.css / site theme */
+// Email clients need an absolute URL for images - falls back to a
+// text-only header if the app URL isn't configured in this environment.
+const logoUrl = process.env.NEXT_PUBLIC_APP_URL
+  ? `${process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/logo.png`
+  : null;
+
+/**
+ * Carpe Care brand — aligned with globals.css / site theme. Teal/orange are
+ * the brand palette; primaryForeground is dark rather than white because
+ * white text fails contrast against both brand colours (~2:1). Cream is
+ * deliberately not used anywhere, including background - flagged by tester
+ * feedback as unsuitable for people with epilepsy or other cognitive
+ * conditions.
+ */
 export const brand = {
-  primary: "#2563eb",
-  primaryForeground: "#ffffff",
+  primary: "#6cb4bd",
+  primaryForeground: "#0f172a",
   secondary: "#0f172a",
   muted: "#6b7280",
   border: "#e5e7eb",
-  borderLight: "#bfdbfe",
+  borderLight: "#a1ced0",
   background: "#ffffff",
   backgroundOuter: "#f8fafc",
 } as const;
@@ -35,7 +51,22 @@ export function BaseEmail({ preview, children, footer }: BaseEmailProps) {
       <Body style={main}>
         <Container style={container}>
           <Section style={headerSection}>
-            <Text style={headerBrand}>Carpe Care</Text>
+            <Row>
+              {logoUrl && (
+                <Column style={{ width: 32 }}>
+                  <Img
+                    src={logoUrl}
+                    width="24"
+                    height="24"
+                    alt=""
+                    style={{ display: "block" }}
+                  />
+                </Column>
+              )}
+              <Column>
+                <Text style={headerBrand}>Carpe Care</Text>
+              </Column>
+            </Row>
           </Section>
           <Section style={contentSection}>{children}</Section>
           <Section style={footerSection}>
