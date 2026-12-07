@@ -16,7 +16,7 @@ export function Testimonial() {
               >
                 In 95% of our meetings with epilepsy consultants, they request
                 video footage{" "}
-                <span className="text-primary">
+                <span className="text-primary-text">
                   [Carpe Care offers] a definite benefit for prompt and
                   effective care and treatment
                 </span>
@@ -26,7 +26,7 @@ export function Testimonial() {
 
             <div className="mt-8 flex items-center gap-3 border-t border-border/30 pt-6">
               <div className="flex size-10 items-center justify-center rounded-full bg-primary/10">
-                <span className="text-sm font-bold text-primary">HN</span>
+                <span className="text-sm font-bold text-primary-text">HN</span>
               </div>
               <div>
                 <p className="text-sm font-semibold text-foreground">Hazel</p>

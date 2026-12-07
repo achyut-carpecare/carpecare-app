@@ -51,7 +51,7 @@ export default async function AdminOrganisationsPage() {
               <Card className="rounded-2xl hover:border-primary/30 transition-colors h-full">
                 <CardContent className="p-5 flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <Building2 className="w-5 h-5 text-primary" />
+                    <Building2 className="w-5 h-5 text-primary-text" />
                     <div>
                       <div className="font-semibold">
                         {organisation.name ?? "Unnamed organisation"}

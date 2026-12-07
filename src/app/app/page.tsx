@@ -61,7 +61,7 @@ export default async function AppPage() {
               <Card key={org.id} className="rounded-2xl">
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center gap-2 text-lg">
-                    <Briefcase className="w-5 h-5 text-primary" />
+                    <Briefcase className="w-5 h-5 text-primary-text" />
                     {org.name ?? "Unnamed organisation"}
                   </CardTitle>
                 </CardHeader>
@@ -119,7 +119,7 @@ export default async function AppPage() {
           <Card key={home.id} className="rounded-2xl">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-lg">
-                <Building2 className="w-5 h-5 text-primary" />
+                <Building2 className="w-5 h-5 text-primary-text" />
                 {home.name ?? "Unnamed establishment"}
               </CardTitle>
               <CardDescription className="capitalize">

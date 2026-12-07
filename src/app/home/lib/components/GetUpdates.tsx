@@ -19,7 +19,7 @@ export function GetUpdates() {
       <div className="layout-content px-4">
         <div className="layout-center flex flex-col items-center text-center">
           <div className="flex size-12 items-center justify-center rounded-full bg-primary/10">
-            <Bell className="size-6 text-primary" />
+            <Bell className="size-6 text-primary-text" />
           </div>
 
           <h2

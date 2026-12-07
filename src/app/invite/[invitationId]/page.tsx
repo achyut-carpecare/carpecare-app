@@ -114,7 +114,7 @@ export default async function InvitePage({
           <div className="flex flex-col gap-2">
             <Link
               href={`/auth/login?redirect=${encodeURIComponent(inviteUrl)}`}
-              className="text-primary hover:underline"
+              className="text-primary-text hover:underline"
             >
               Sign in with the invited email
             </Link>
@@ -122,7 +122,7 @@ export default async function InvitePage({
               <input type="hidden" name="redirect" value={inviteUrl} />
               <button
                 type="submit"
-                className="text-primary hover:underline font-[inherit] text-[length:inherit]"
+                className="text-primary-text hover:underline font-[inherit] text-[length:inherit]"
               >
                 Sign out and create an account
               </button>

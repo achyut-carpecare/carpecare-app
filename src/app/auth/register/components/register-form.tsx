@@ -215,7 +215,7 @@ export function RegisterForm({
             Already have an account?{" "}
             <Link
               href={`/auth/login?redirect=${encodeURIComponent(`/invite/${invitationId}?token=${linkToken}`)}`}
-              className="text-primary hover:underline"
+              className="text-primary-text hover:underline"
             >
               Sign in
             </Link>

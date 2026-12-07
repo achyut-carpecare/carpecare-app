@@ -58,7 +58,7 @@ export function TrustedBy() {
                   key={partner.name}
                   className="flex flex-col items-center gap-2 rounded-lg border border-border/50 bg-background p-4 text-center transition-colors hover:border-border"
                 >
-                  <Icon className="size-6 text-primary" />
+                  <Icon className="size-6 text-primary-text" />
                   <div className="text-xs font-semibold leading-tight text-foreground">
                     {partner.name}
                   </div>

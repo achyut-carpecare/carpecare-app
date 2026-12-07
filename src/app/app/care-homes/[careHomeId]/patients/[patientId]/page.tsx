@@ -70,7 +70,7 @@ export default async function PatientDetailPage({
     <div className="space-y-6">
       <Link
         href={`/app/care-homes/${careHomeId}/patients`}
-        className="inline-flex items-center text-sm font-semibold text-primary hover:underline"
+        className="inline-flex items-center text-sm font-semibold text-primary-text hover:underline"
       >
         <ArrowLeft className="w-4 h-4 mr-1" />
         Back to residents
@@ -174,7 +174,7 @@ export default async function PatientDetailPage({
                 </Badge>
                 <Link
                   href={`/app/care-homes/${careHomeId}/events?patientId=${patientId}`}
-                  className="text-sm font-medium text-primary hover:underline"
+                  className="text-sm font-medium text-primary-text hover:underline"
                 >
                   View all events
                 </Link>

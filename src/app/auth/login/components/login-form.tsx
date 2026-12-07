@@ -56,7 +56,7 @@ function LoginFormInner() {
               <p className="text-sm font-medium">Password</p>
               <Link
                 href="/auth/forgot-password"
-                className="text-xs text-primary hover:underline"
+                className="text-xs text-primary-text hover:underline"
               >
                 Forgot password?
               </Link>

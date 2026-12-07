@@ -14,6 +14,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { createClient } from "@/features/auth/server";
 import {
   requireCareHomeAdmin,
@@ -69,7 +76,15 @@ export default async function EventsPage({
   searchParams,
 }: EventsPageProps) {
   const { careHomeId } = await params;
-  const { patientId, type, from, to, page } = await searchParams;
+  const rawSearchParams = await searchParams;
+  const { from, to, page } = rawSearchParams;
+  // Radix's Select can't use an empty string as an item value, so "All
+  // residents"/"All types" submit the sentinel "all" instead - normalise it
+  // back to "no filter" here, before anything else reads these values.
+  const patientId =
+    rawSearchParams.patientId === "all" ? undefined : rawSearchParams.patientId;
+  const type =
+    rawSearchParams.type === "all" ? undefined : rawSearchParams.type;
 
   const supabase = await createClient();
   const {
@@ -173,36 +188,36 @@ export default async function EventsPage({
           >
             <div className="space-y-2">
               <Label htmlFor="patientId">Resident</Label>
-              <select
-                id="patientId"
-                name="patientId"
-                defaultValue={patientId ?? ""}
-                className="w-full h-9 rounded-xl border border-input bg-transparent px-3 text-sm"
-              >
-                <option value="">All residents</option>
-                {patients.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {formatName(p.firstName, p.lastName)}
-                  </option>
-                ))}
-              </select>
+              <Select name="patientId" defaultValue={patientId ?? "all"}>
+                <SelectTrigger id="patientId" className="w-full rounded-xl">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All residents</SelectItem>
+                  {patients.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {formatName(p.firstName, p.lastName)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="type">Seizure type</Label>
-              <select
-                id="type"
-                name="type"
-                defaultValue={type ?? ""}
-                className="w-full h-9 rounded-xl border border-input bg-transparent px-3 text-sm"
-              >
-                <option value="">All types</option>
-                {seizureTypes.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
+              <Select name="type" defaultValue={type ?? "all"}>
+                <SelectTrigger id="type" className="w-full rounded-xl">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All types</SelectItem>
+                  {seizureTypes.map((t) => (
+                    <SelectItem key={t} value={t}>
+                      {t}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-2">

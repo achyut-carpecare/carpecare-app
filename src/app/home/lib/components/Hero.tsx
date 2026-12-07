@@ -10,7 +10,7 @@ export function Hero() {
           style={{ fontFamily: "var(--font-heading)" }}
         >
           Connecting care with{" "}
-          <span className="text-primary">clinical insight</span>
+          <span className="text-primary-text">clinical insight</span>
         </h1>
 
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground sm:text-xl">

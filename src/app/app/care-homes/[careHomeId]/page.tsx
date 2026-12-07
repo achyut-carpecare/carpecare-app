@@ -220,7 +220,7 @@ export default async function CareHomeDashboardPage({
         <Card className="rounded-2xl">
           <CardHeader className="pb-3">
             <CardTitle className="text-lg flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-primary" />
+              <TrendingUp className="w-5 h-5 text-primary-text" />
               Residents to watch
             </CardTitle>
           </CardHeader>
@@ -254,7 +254,7 @@ export default async function CareHomeDashboardPage({
         <Card className="rounded-2xl">
           <CardHeader className="pb-3">
             <CardTitle className="text-lg flex items-center gap-2">
-              <Eye className="w-5 h-5 text-primary" />
+              <Eye className="w-5 h-5 text-primary-text" />
               Unopened shares
               {unopenedShares.totalUnopened > 0 && (
                 <Badge variant="warning" className="rounded-full">
@@ -303,7 +303,7 @@ export default async function CareHomeDashboardPage({
           <CardTitle className="text-lg">Recent activity</CardTitle>
           <Link
             href={eventsBase}
-            className="text-sm font-medium text-primary hover:underline"
+            className="text-sm font-medium text-primary-text hover:underline"
           >
             View all events
           </Link>
@@ -385,7 +385,7 @@ function StatCard({
   const content = (
     <Card className="rounded-2xl h-full transition-colors hover:border-primary/30">
       <CardContent className="p-5 space-y-1">
-        <Icon className="w-5 h-5 text-primary" />
+        <Icon className="w-5 h-5 text-primary-text" />
         <div className="text-3xl font-bold">{value}</div>
         <div className="text-sm text-muted-foreground">{label}</div>
       </CardContent>
@@ -412,7 +412,7 @@ function InsightCard({
     <Card className="rounded-2xl">
       <CardContent className="p-5 flex items-center gap-3">
         <div className="p-2 rounded-xl bg-primary/10">
-          <Icon className="w-4 h-4 text-primary" />
+          <Icon className="w-4 h-4 text-primary-text" />
         </div>
         <div>
           <div className="font-semibold">{value}</div>

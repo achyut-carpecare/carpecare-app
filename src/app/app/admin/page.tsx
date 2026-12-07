@@ -55,7 +55,7 @@ export default async function AdminDashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Card className="rounded-2xl">
           <CardContent className="p-5 space-y-1">
-            <Building2 className="w-5 h-5 text-primary" />
+            <Building2 className="w-5 h-5 text-primary-text" />
             <div className="text-3xl font-bold">
               {careHomesWithCounts.length}
             </div>
@@ -64,14 +64,14 @@ export default async function AdminDashboardPage() {
         </Card>
         <Card className="rounded-2xl">
           <CardContent className="p-5 space-y-1">
-            <Users className="w-5 h-5 text-primary" />
+            <Users className="w-5 h-5 text-primary-text" />
             <div className="text-3xl font-bold">{totalPatients}</div>
             <div className="text-sm text-muted-foreground">Residents</div>
           </CardContent>
         </Card>
         <Card className="rounded-2xl">
           <CardContent className="p-5 space-y-1">
-            <Users className="w-5 h-5 text-primary" />
+            <Users className="w-5 h-5 text-primary-text" />
             <div className="text-3xl font-bold">{totalMembers}</div>
             <div className="text-sm text-muted-foreground">Team members</div>
           </CardContent>

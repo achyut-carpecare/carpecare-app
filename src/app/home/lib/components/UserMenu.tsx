@@ -28,7 +28,7 @@ function initials(name: string) {
 export function UserMenu({ name, email }: UserMenuProps) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex items-center gap-2 rounded-full text-sm font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+      <DropdownMenuTrigger className="flex items-center gap-2 rounded-full text-sm font-medium text-foreground transition-colors hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
         <Avatar className="size-7">
           <AvatarFallback className="text-xs">{initials(name)}</AvatarFallback>
         </Avatar>

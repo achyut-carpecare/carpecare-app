@@ -35,6 +35,7 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-primary-text: var(--primary-text);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -73,6 +74,12 @@
   --popover-foreground: oklch(0.145 0 0);
   --primary: #6cb4bd;
   --primary-foreground: oklch(0.145 0 0);
+  /* A darkened, more saturated derivative of the brand teal, used only
+     where teal needs to be legible as foreground text/icon colour on a
+     light surface (links, active nav labels, card icons) - the brand
+     teal itself (#6cb4bd) only clears ~2.4:1 against white, well under
+     the ~4.5:1 WCAG threshold for text. This clears ~5.3:1. */
+  --primary-text: #36747c;
   --secondary: #a1ced0;
   --secondary-foreground: oklch(0.145 0 0);
   --muted: oklch(0.97 0 0);
@@ -108,6 +115,9 @@
   --popover-foreground: oklch(0.985 0 0);
   --primary: #6cb4bd;
   --primary-foreground: oklch(0.145 0 0);
+  /* Lighter than --primary-text's light-mode value - on a dark background
+     the teal needs to be lighter, not darker, to stay legible. */
+  --primary-text: #a1ced0;
   --secondary: #3d6269;
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);

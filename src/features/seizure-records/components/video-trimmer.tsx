@@ -460,9 +460,9 @@ export function VideoTrimmer({ onTrimComplete }: VideoTrimmerProps) {
           />
           <div className="mx-auto w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
             {status === "loading-ffmpeg" ? (
-              <Loader2 className="w-6 h-6 text-primary animate-spin" />
+              <Loader2 className="w-6 h-6 text-primary-text animate-spin" />
             ) : (
-              <Upload className="w-6 h-6 text-primary" />
+              <Upload className="w-6 h-6 text-primary-text" />
             )}
           </div>
           <p className="font-medium">

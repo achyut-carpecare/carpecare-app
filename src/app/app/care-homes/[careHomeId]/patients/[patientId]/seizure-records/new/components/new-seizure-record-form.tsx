@@ -160,7 +160,7 @@ export function NewSeizureRecordForm({
     <div className="max-w-4xl mx-auto space-y-6">
       <Link
         href={`/app/care-homes/${careHomeId}/patients/${patientId}`}
-        className="inline-flex items-center text-sm font-semibold text-primary hover:underline"
+        className="inline-flex items-center text-sm font-semibold text-primary-text hover:underline"
       >
         <ArrowLeft className="w-4 h-4 mr-1" />
         Back to resident
@@ -175,7 +175,7 @@ export function NewSeizureRecordForm({
         <Card className="rounded-2xl">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
-              <Scissors className="w-5 h-5 text-primary" />
+              <Scissors className="w-5 h-5 text-primary-text" />
               Pick and trim video
             </CardTitle>
           </CardHeader>
@@ -210,7 +210,7 @@ export function NewSeizureRecordForm({
         <Card className="rounded-2xl">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
-              <FileText className="w-5 h-5 text-primary" />
+              <FileText className="w-5 h-5 text-primary-text" />
               Event details for {patientName}
             </CardTitle>
           </CardHeader>
@@ -318,7 +318,7 @@ export function NewSeizureRecordForm({
         <Card className="rounded-2xl">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
-              <Check className="w-5 h-5 text-primary" />
+              <Check className="w-5 h-5 text-primary-text" />
               Review and save
             </CardTitle>
           </CardHeader>

@@ -63,7 +63,7 @@ export default async function ApprovalsPage() {
       <Card className="rounded-2xl">
         <CardHeader className="pb-3">
           <CardTitle className="text-lg flex items-center gap-2">
-            <ClipboardCheck className="w-5 h-5 text-primary" />
+            <ClipboardCheck className="w-5 h-5 text-primary-text" />
             Pending requests
             <InfoTooltip title="Share approvals">
               When a staff member shares a record with a medic, it waits here

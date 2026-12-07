@@ -42,7 +42,7 @@ function ForgotPasswordForm() {
         <CardContent className="text-center">
           <Link
             href="/auth/login"
-            className="text-sm text-primary hover:underline"
+            className="text-sm text-primary-text hover:underline"
           >
             Back to sign in
           </Link>
@@ -87,7 +87,10 @@ function ForgotPasswordForm() {
           </Button>
 
           <p className="text-sm text-center text-muted-foreground">
-            <Link href="/auth/login" className="text-primary hover:underline">
+            <Link
+              href="/auth/login"
+              className="text-primary-text hover:underline"
+            >
               Back to sign in
             </Link>
           </p>

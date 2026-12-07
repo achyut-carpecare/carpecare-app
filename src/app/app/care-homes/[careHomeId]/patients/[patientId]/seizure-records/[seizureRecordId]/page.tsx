@@ -87,7 +87,7 @@ export default async function SeizureRecordPage({
     <div className="space-y-6">
       <Link
         href={`/app/care-homes/${careHomeId}/patients/${patientId}`}
-        className="inline-flex items-center text-sm font-semibold text-primary hover:underline"
+        className="inline-flex items-center text-sm font-semibold text-primary-text hover:underline"
       >
         <ArrowLeft className="w-4 h-4 mr-1" />
         Back to {formatName(patient.firstName, patient.lastName)}

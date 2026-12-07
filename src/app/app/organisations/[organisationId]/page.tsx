@@ -127,14 +127,14 @@ export default async function OrganisationPage({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="rounded-2xl">
           <CardContent className="p-5 space-y-1">
-            <Building2 className="w-5 h-5 text-primary" />
+            <Building2 className="w-5 h-5 text-primary-text" />
             <div className="text-3xl font-bold">{homes.length}</div>
             <div className="text-sm text-muted-foreground">Establishments</div>
           </CardContent>
         </Card>
         <Card className="rounded-2xl">
           <CardContent className="p-5 space-y-1">
-            <Users className="w-5 h-5 text-primary" />
+            <Users className="w-5 h-5 text-primary-text" />
             <div className="text-3xl font-bold">{totalResidents}</div>
             <div className="text-sm text-muted-foreground">
               Residents, across all homes
@@ -143,7 +143,7 @@ export default async function OrganisationPage({
         </Card>
         <Card className="rounded-2xl">
           <CardContent className="p-5 space-y-1">
-            <Video className="w-5 h-5 text-primary" />
+            <Video className="w-5 h-5 text-primary-text" />
             <div className="text-3xl font-bold">{totalEventsThisMonth}</div>
             <div className="text-sm text-muted-foreground">
               Events this month
@@ -152,7 +152,7 @@ export default async function OrganisationPage({
         </Card>
         <Card className="rounded-2xl">
           <CardContent className="p-5 space-y-1">
-            <Activity className="w-5 h-5 text-primary" />
+            <Activity className="w-5 h-5 text-primary-text" />
             <div className="text-3xl font-bold">{totalMembers}</div>
             <div className="text-sm text-muted-foreground">
               Staff, across all homes

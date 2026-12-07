@@ -128,14 +128,14 @@ export default async function RegisterPage({
               <input type="hidden" name="redirect" value={registerUrl} />
               <button
                 type="submit"
-                className="text-primary hover:underline font-[inherit] text-[length:inherit]"
+                className="text-primary-text hover:underline font-[inherit] text-[length:inherit]"
               >
                 Sign out and create an account
               </button>
             </form>
             <Link
               href={`/auth/login?redirect=${encodeURIComponent(`/invite/${invitationId}?token=${linkToken}`)}`}
-              className="text-primary hover:underline"
+              className="text-primary-text hover:underline"
             >
               Sign in with a different account
             </Link>
