@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -26,10 +26,10 @@ import {
 } from "@/components/ui/select";
 import { VideoTrimmer } from "@/features/seizure-records/components/video-trimmer";
 import { UploadProgressDialog } from "@/features/seizure-records/components/upload-progress-dialog";
-import { useSimulatedUploadProgress } from "@/features/seizure-records/lib/use-upload-progress";
+import { useVideoUpload } from "@/features/seizure-records/hooks";
+import { useBeforeUnloadGuard } from "@/hooks/use-before-unload-guard";
 import { SEIZURE_TYPES } from "@/features/seizure-records/constants";
 import { createSeizureRecordAction } from "../lib/actions";
-import { uploadVideo } from "@/features/storage/lib/upload-video";
 import { MAX_VIDEO_FILE_SIZE_MB } from "@/features/storage/constants";
 import { toast } from "@/components/ui/sonner";
 import { formatDuration } from "@/features/dashboard/lib/format";
@@ -60,32 +60,11 @@ export function NewSeizureRecordForm({
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [trimmedFile, setTrimmedFile] = useState<File | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadAttempt, setUploadAttempt] = useState(0);
-  const [uploadRetryMessage, setUploadRetryMessage] = useState<string | null>(
-    null,
-  );
   const [videoDurationSeconds, setVideoDurationSeconds] = useState<
     number | null
   >(null);
-  const uploadProgress = useSimulatedUploadProgress(
-    isUploading,
-    trimmedFile?.size,
-    uploadAttempt,
-  );
-
-  // Refreshing or closing the tab mid-upload loses the whole event, not
-  // just the video - a focus-group tester hit exactly this. The browser's
-  // own confirmation prompt is the one thing that can actually stop it,
-  // not just a warning label.
-  useEffect(() => {
-    if (!isUploading) return;
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-    };
-    window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
-  }, [isUploading]);
+  const videoUpload = useVideoUpload();
+  useBeforeUnloadGuard(isSubmitting);
   const [formData, setFormData] = useState({
     recordedAt: toLocalDateTimeInputValue(new Date()),
     durationSeconds: "",
@@ -138,15 +117,11 @@ export function NewSeizureRecordForm({
 
   async function handleSubmit() {
     setIsSubmitting(true);
-    setIsUploading(true);
-    setUploadAttempt(1);
-    setUploadRetryMessage(null);
 
     let videoId: string | undefined;
 
     if (trimmedFile) {
       if (trimmedFile.size > MAX_VIDEO_FILE_SIZE_MB * 1024 * 1024) {
-        setIsUploading(false);
         setIsSubmitting(false);
         toast.error(
           `Trimmed video is over ${MAX_VIDEO_FILE_SIZE_MB} MB - trim it shorter and try again.`,
@@ -154,18 +129,7 @@ export function NewSeizureRecordForm({
         return;
       }
 
-      const uploadResult = await uploadVideo(trimmedFile, {
-        onRetry: (attempt, maxAttempts) => {
-          setUploadAttempt(attempt);
-          setUploadRetryMessage(
-            `Upload interrupted, retrying (${attempt}/${maxAttempts})...`,
-          );
-          toast.info(
-            `Upload interrupted, retrying (${attempt}/${maxAttempts})...`,
-          );
-        },
-      });
-      setIsUploading(false);
+      const uploadResult = await videoUpload.upload(trimmedFile);
 
       if (uploadResult.error) {
         setIsSubmitting(false);
@@ -174,8 +138,6 @@ export function NewSeizureRecordForm({
       }
 
       videoId = uploadResult.fileId;
-    } else {
-      setIsUploading(false);
     }
 
     const result = await createSeizureRecordAction({
@@ -207,7 +169,20 @@ export function NewSeizureRecordForm({
     <div className="max-w-4xl mx-auto space-y-6">
       <Link
         href={`/app/care-homes/${careHomeId}/patients/${patientId}`}
-        className="inline-flex items-center text-sm font-semibold text-primary-text hover:underline"
+        aria-disabled={isSubmitting}
+        onClick={(e) => {
+          // A normal navigation here would unmount this component via
+          // client-side routing without aborting the in-flight save, so
+          // the record (and a surprise redirect once it finishes) could
+          // land after the carer had already navigated away thinking
+          // they'd left the page.
+          if (isSubmitting) e.preventDefault();
+        }}
+        className={`inline-flex items-center text-sm font-semibold ${
+          isSubmitting
+            ? "text-muted-foreground cursor-not-allowed"
+            : "text-primary-text hover:underline"
+        }`}
       >
         <ArrowLeft className="w-4 h-4 mr-1" />
         Back to resident
@@ -430,16 +405,17 @@ export function NewSeizureRecordForm({
               <Button
                 variant="outline"
                 onClick={() => setStep(2)}
+                disabled={isSubmitting}
                 className="rounded-xl"
               >
                 Back
               </Button>
               <Button
                 onClick={handleSubmit}
-                disabled={isSubmitting || isUploading}
+                disabled={isSubmitting || videoUpload.isUploading}
                 className="rounded-xl"
               >
-                {isUploading
+                {videoUpload.isUploading
                   ? "Uploading video..."
                   : isSubmitting
                     ? "Saving..."
@@ -451,9 +427,9 @@ export function NewSeizureRecordForm({
       )}
 
       <UploadProgressDialog
-        open={isUploading}
-        progress={uploadProgress}
-        retryMessage={uploadRetryMessage}
+        open={videoUpload.isUploading}
+        progress={videoUpload.progress}
+        retryMessage={videoUpload.retryMessage}
       />
     </div>
   );

@@ -32,7 +32,18 @@ export async function uploadVideo(
   file: File,
   options: UploadVideoOptions = {},
 ): Promise<UploadVideoResult> {
-  const prepared = await createSignedVideoUploadUrl(file.name);
+  let prepared: Awaited<ReturnType<typeof createSignedVideoUploadUrl>>;
+  try {
+    prepared = await createSignedVideoUploadUrl(file.name);
+  } catch (err) {
+    // A Server Action invocation can itself throw (e.g. the browser loses
+    // connectivity before the request completes) - this function's return
+    // type promises to always resolve with { error }, never throw, so a
+    // caller awaiting it can safely assume it's done when it resolves.
+    console.error("Failed to prepare video upload:", err);
+    return { error: "Failed to prepare upload. Please try again." };
+  }
+
   if (prepared.error || !prepared.path || !prepared.token || !prepared.bucket) {
     return { error: prepared.error ?? "Failed to prepare upload" };
   }

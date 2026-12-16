@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Pencil, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,9 +25,9 @@ import {
 import { SEIZURE_TYPES } from "@/features/seizure-records/constants";
 import { VideoTrimmer } from "@/features/seizure-records/components/video-trimmer";
 import { UploadProgressDialog } from "@/features/seizure-records/components/upload-progress-dialog";
-import { useSimulatedUploadProgress } from "@/features/seizure-records/lib/use-upload-progress";
+import { useVideoUpload } from "@/features/seizure-records/hooks";
+import { useBeforeUnloadGuard } from "@/hooks/use-before-unload-guard";
 import { updateSeizureRecordAction } from "../lib/actions";
-import { uploadVideo } from "@/features/storage/lib/upload-video";
 import { MAX_VIDEO_FILE_SIZE_MB } from "@/features/storage/constants";
 import { toast } from "@/components/ui/sonner";
 
@@ -70,32 +70,12 @@ export function EditSeizureRecordDialog({
 }: EditSeizureRecordDialogProps) {
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isUploadingVideo, setIsUploadingVideo] = useState(false);
-  const [uploadAttempt, setUploadAttempt] = useState(0);
-  const [uploadRetryMessage, setUploadRetryMessage] = useState<string | null>(
-    null,
-  );
   const [trimmedFile, setTrimmedFile] = useState<File | null>(null);
   const [videoDurationSeconds, setVideoDurationSeconds] = useState<
     number | null
   >(null);
-  const uploadProgress = useSimulatedUploadProgress(
-    isUploadingVideo,
-    trimmedFile?.size,
-    uploadAttempt,
-  );
-
-  // Refreshing or closing the tab mid-upload loses the whole edit, not
-  // just the video - the browser's own confirmation prompt is the one
-  // thing that can actually stop it, not just a warning label.
-  useEffect(() => {
-    if (!isUploadingVideo) return;
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-    };
-    window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
-  }, [isUploadingVideo]);
+  const videoUpload = useVideoUpload();
+  useBeforeUnloadGuard(isSubmitting);
   const initialSeizureTypeSelectValue = getSeizureTypeSelectValue(
     initial.seizureType,
   );
@@ -150,21 +130,7 @@ export function EditSeizureRecordDialog({
         return;
       }
 
-      setIsUploadingVideo(true);
-      setUploadAttempt(1);
-      setUploadRetryMessage(null);
-      const uploadResult = await uploadVideo(trimmedFile, {
-        onRetry: (attempt, maxAttempts) => {
-          setUploadAttempt(attempt);
-          setUploadRetryMessage(
-            `Upload interrupted, retrying (${attempt}/${maxAttempts})...`,
-          );
-          toast.info(
-            `Upload interrupted, retrying (${attempt}/${maxAttempts})...`,
-          );
-        },
-      });
-      setIsUploadingVideo(false);
+      const uploadResult = await videoUpload.upload(trimmedFile);
 
       if (uploadResult.error) {
         setIsSubmitting(false);
@@ -195,10 +161,25 @@ export function EditSeizureRecordDialog({
     }
 
     toast.success("Seizure record updated");
+    // Deliberately not handleOpenChange(false) - that resets formData back
+    // to `initial`, which is still the pre-edit server data until Next's
+    // router delivers the revalidated page. Reopening the dialog quickly
+    // after a successful save would show the OLD values and risk
+    // re-submitting them over the edit that was just made. trimmedFile
+    // still gets cleared, since it's been consumed either way.
     setOpen(false);
+    setTrimmedFile(null);
+    setVideoDurationSeconds(null);
   }
 
   function handleOpenChange(nextOpen: boolean) {
+    // A plain setOpen(false) here would just hide the dialog while the
+    // already-running handleSubmit closure keeps going in the background
+    // (it captured formData/trimmedFile before any of this ran) - so the
+    // edit still saves moments later even though the carer believed
+    // Cancel/Escape/outside-click had stopped it.
+    if (!nextOpen && isSubmitting) return;
+
     setOpen(nextOpen);
     if (!nextOpen) {
       setFormData({
@@ -223,7 +204,10 @@ export function EditSeizureRecordDialog({
           Edit
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl rounded-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent
+        showCloseButton={!isSubmitting}
+        className="sm:max-w-xl rounded-2xl max-h-[90vh] overflow-y-auto"
+      >
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>Edit event</DialogTitle>
@@ -333,7 +317,8 @@ export function EditSeizureRecordDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={() => setOpen(false)}
+              onClick={() => handleOpenChange(false)}
+              disabled={isSubmitting}
               className="rounded-xl"
             >
               Cancel
@@ -343,7 +328,7 @@ export function EditSeizureRecordDialog({
               disabled={isSubmitting || !resolvedSeizureType}
               className="rounded-xl"
             >
-              {isUploadingVideo
+              {videoUpload.isUploading
                 ? "Uploading video..."
                 : isSubmitting
                   ? "Saving..."
@@ -354,9 +339,9 @@ export function EditSeizureRecordDialog({
       </DialogContent>
 
       <UploadProgressDialog
-        open={isUploadingVideo}
-        progress={uploadProgress}
-        retryMessage={uploadRetryMessage}
+        open={videoUpload.isUploading}
+        progress={videoUpload.progress}
+        retryMessage={videoUpload.retryMessage}
       />
     </Dialog>
   );
