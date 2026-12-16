@@ -105,9 +105,39 @@ export function AppShell({
   const careHomeMatch = pathname.match(/\/app\/care-homes\/([^/]+)/);
   const orgMatch = pathname.match(/\/app\/organisations\/([^/]+)/);
   const currentOrganisationId = orgMatch?.[1];
+  const visitedCareHomeId = careHomeMatch?.[1];
+
+  // On pages that aren't scoped to a care home (Notifications, Approvals,
+  // Account), there's nothing in the URL to say which workspace is
+  // "current" - remember the last one actually visited instead of
+  // defaulting to an arbitrary careHomes[0], which made the sidebar jump
+  // back to a different establishment than the one the carer had just
+  // switched to (reported in testing: switching to "The Pines", then
+  // visiting Notifications, showed the previous establishment again).
+  // This is derived during render (not in an effect) per React's own
+  // guidance for adjusting state from a changing value: AppShell stays
+  // mounted across client-side navigation within /app, so this plain
+  // state already survives from one page to the next in the same visit.
+  const [prevVisitedCareHomeId, setPrevVisitedCareHomeId] =
+    useState(visitedCareHomeId);
+  const [lastCareHomeId, setLastCareHomeId] = useState<string | undefined>(
+    visitedCareHomeId,
+  );
+  if (visitedCareHomeId !== prevVisitedCareHomeId) {
+    setPrevVisitedCareHomeId(visitedCareHomeId);
+    if (visitedCareHomeId) setLastCareHomeId(visitedCareHomeId);
+  }
+
+  const rememberedCareHomeId =
+    lastCareHomeId && careHomes.some((h) => h.id === lastCareHomeId)
+      ? lastCareHomeId
+      : undefined;
+
   const currentCareHomeId =
-    careHomeMatch?.[1] ??
-    (currentOrganisationId ? undefined : careHomes[0]?.id);
+    visitedCareHomeId ??
+    (currentOrganisationId
+      ? undefined
+      : (rememberedCareHomeId ?? careHomes[0]?.id));
 
   const establishments = careHomes.filter((h) => h.kind !== "family");
   const families = careHomes.filter((h) => h.kind === "family");

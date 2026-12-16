@@ -54,6 +54,14 @@ export function WorkspaceSwitcher({
     );
   }
 
+  // Only these exact home-level listing pages are safe to carry across a
+  // switch - they mean the same thing under any care home. Anything deeper
+  // (e.g. /patients/<id> or /patients/<id>/seizure-records/<id>) names a
+  // specific resident/record that belongs to the OLD care home and almost
+  // certainly doesn't exist under the new one, which produced a dead-end
+  // 404 in testing when switching establishments from a resident's page.
+  const SAFE_PRESERVE_SUBPATH = /^\/(patients|events|members)\/?$/;
+
   function navigateToItem(
     type: WorkspaceType,
     itemId: string,
@@ -61,17 +69,15 @@ export function WorkspaceSwitcher({
   ) {
     const prefix = TYPE_HREF_PREFIX[type];
 
-    if (
-      preserveSubpath &&
-      (pathname.startsWith("/app/care-homes/") ||
-        pathname.startsWith("/app/organisations/"))
-    ) {
-      const newPath = pathname.replace(
-        /\/app\/(care-homes|organisations)\/[^/]+/,
-        `${prefix}/${itemId}`,
+    if (preserveSubpath) {
+      const match = pathname.match(
+        /^\/app\/(care-homes|organisations)\/[^/]+(\/.*)?$/,
       );
-      router.push(newPath);
-      return;
+      const remainder = match?.[2] ?? "";
+      if (match && SAFE_PRESERVE_SUBPATH.test(remainder)) {
+        router.push(`${prefix}/${itemId}${remainder}`);
+        return;
+      }
     }
 
     router.push(`${prefix}/${itemId}`);
