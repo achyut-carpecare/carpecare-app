@@ -119,26 +119,44 @@ export function WorkspaceSwitcher({
         </div>
       )}
 
-      <Select value={activeItemId ?? ""} onValueChange={handleItemChange}>
-        <SelectTrigger className="w-full rounded-xl border-border bg-muted/50 text-xs">
-          <SelectValue
-            placeholder={`Select ${activeGroup.label.toLowerCase()}`}
-          />
-        </SelectTrigger>
-        <SelectContent>
-          {activeGroup.items.map((item) => (
-            <SelectItem key={item.id} value={item.id}>
-              {item.name ?? "Unnamed"}
-              {item.groupLabel && (
-                <span className="text-muted-foreground">
-                  {" "}
-                  · {item.groupLabel}
-                </span>
-              )}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {activeGroup.items.length > 1 ? (
+        <Select value={activeItemId ?? ""} onValueChange={handleItemChange}>
+          <SelectTrigger className="w-full rounded-xl border-border bg-muted/50 text-xs">
+            <SelectValue
+              placeholder={`Select ${activeGroup.label.toLowerCase()}`}
+            />
+          </SelectTrigger>
+          <SelectContent>
+            {activeGroup.items.map((item) => (
+              <SelectItem key={item.id} value={item.id}>
+                {item.name ?? "Unnamed"}
+                {item.groupLabel && (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {item.groupLabel}
+                  </span>
+                )}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ) : (
+        // With only one item there's nothing to actually choose - a
+        // dropdown here just opens to Radix's default "highlight the
+        // already-selected row" state, which with a single row reads as
+        // the whole thing turning into an odd checked/coloured box
+        // instead of a list to pick from.
+        <div className="flex h-9 w-full items-center rounded-xl border border-border bg-muted/50 px-3 py-2 text-xs">
+          <span className="truncate font-medium text-foreground">
+            {activeGroup.items[0]?.name ?? "Unnamed"}
+          </span>
+          {activeGroup.items[0]?.groupLabel && (
+            <span className="ml-1 truncate text-muted-foreground">
+              · {activeGroup.items[0].groupLabel}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

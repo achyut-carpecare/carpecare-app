@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -25,6 +25,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { VideoTrimmer } from "@/features/seizure-records/components/video-trimmer";
+import { UploadProgressDialog } from "@/features/seizure-records/components/upload-progress-dialog";
+import { useSimulatedUploadProgress } from "@/features/seizure-records/lib/use-upload-progress";
 import { SEIZURE_TYPES } from "@/features/seizure-records/constants";
 import { createSeizureRecordAction } from "../lib/actions";
 import { uploadVideo } from "@/features/storage/lib/upload-video";
@@ -59,9 +61,31 @@ export function NewSeizureRecordForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [trimmedFile, setTrimmedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadAttempt, setUploadAttempt] = useState(0);
+  const [uploadRetryMessage, setUploadRetryMessage] = useState<string | null>(
+    null,
+  );
   const [videoDurationSeconds, setVideoDurationSeconds] = useState<
     number | null
   >(null);
+  const uploadProgress = useSimulatedUploadProgress(
+    isUploading,
+    trimmedFile?.size,
+    uploadAttempt,
+  );
+
+  // Refreshing or closing the tab mid-upload loses the whole event, not
+  // just the video - a focus-group tester hit exactly this. The browser's
+  // own confirmation prompt is the one thing that can actually stop it,
+  // not just a warning label.
+  useEffect(() => {
+    if (!isUploading) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [isUploading]);
   const [formData, setFormData] = useState({
     recordedAt: toLocalDateTimeInputValue(new Date()),
     durationSeconds: "",
@@ -115,6 +139,8 @@ export function NewSeizureRecordForm({
   async function handleSubmit() {
     setIsSubmitting(true);
     setIsUploading(true);
+    setUploadAttempt(1);
+    setUploadRetryMessage(null);
 
     let videoId: string | undefined;
 
@@ -129,10 +155,15 @@ export function NewSeizureRecordForm({
       }
 
       const uploadResult = await uploadVideo(trimmedFile, {
-        onRetry: (attempt, maxAttempts) =>
+        onRetry: (attempt, maxAttempts) => {
+          setUploadAttempt(attempt);
+          setUploadRetryMessage(
+            `Upload interrupted, retrying (${attempt}/${maxAttempts})...`,
+          );
           toast.info(
             `Upload interrupted, retrying (${attempt}/${maxAttempts})...`,
-          ),
+          );
+        },
       });
       setIsUploading(false);
 
@@ -418,6 +449,12 @@ export function NewSeizureRecordForm({
           </CardContent>
         </Card>
       )}
+
+      <UploadProgressDialog
+        open={isUploading}
+        progress={uploadProgress}
+        retryMessage={uploadRetryMessage}
+      />
     </div>
   );
 }

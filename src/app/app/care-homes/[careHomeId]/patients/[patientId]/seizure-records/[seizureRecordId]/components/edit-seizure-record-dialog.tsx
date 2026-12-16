@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pencil, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +24,8 @@ import {
 } from "@/components/ui/select";
 import { SEIZURE_TYPES } from "@/features/seizure-records/constants";
 import { VideoTrimmer } from "@/features/seizure-records/components/video-trimmer";
+import { UploadProgressDialog } from "@/features/seizure-records/components/upload-progress-dialog";
+import { useSimulatedUploadProgress } from "@/features/seizure-records/lib/use-upload-progress";
 import { updateSeizureRecordAction } from "../lib/actions";
 import { uploadVideo } from "@/features/storage/lib/upload-video";
 import { MAX_VIDEO_FILE_SIZE_MB } from "@/features/storage/constants";
@@ -69,10 +71,31 @@ export function EditSeizureRecordDialog({
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingVideo, setIsUploadingVideo] = useState(false);
+  const [uploadAttempt, setUploadAttempt] = useState(0);
+  const [uploadRetryMessage, setUploadRetryMessage] = useState<string | null>(
+    null,
+  );
   const [trimmedFile, setTrimmedFile] = useState<File | null>(null);
   const [videoDurationSeconds, setVideoDurationSeconds] = useState<
     number | null
   >(null);
+  const uploadProgress = useSimulatedUploadProgress(
+    isUploadingVideo,
+    trimmedFile?.size,
+    uploadAttempt,
+  );
+
+  // Refreshing or closing the tab mid-upload loses the whole edit, not
+  // just the video - the browser's own confirmation prompt is the one
+  // thing that can actually stop it, not just a warning label.
+  useEffect(() => {
+    if (!isUploadingVideo) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [isUploadingVideo]);
   const initialSeizureTypeSelectValue = getSeizureTypeSelectValue(
     initial.seizureType,
   );
@@ -128,11 +151,18 @@ export function EditSeizureRecordDialog({
       }
 
       setIsUploadingVideo(true);
+      setUploadAttempt(1);
+      setUploadRetryMessage(null);
       const uploadResult = await uploadVideo(trimmedFile, {
-        onRetry: (attempt, maxAttempts) =>
+        onRetry: (attempt, maxAttempts) => {
+          setUploadAttempt(attempt);
+          setUploadRetryMessage(
+            `Upload interrupted, retrying (${attempt}/${maxAttempts})...`,
+          );
           toast.info(
             `Upload interrupted, retrying (${attempt}/${maxAttempts})...`,
-          ),
+          );
+        },
       });
       setIsUploadingVideo(false);
 
@@ -322,6 +352,12 @@ export function EditSeizureRecordDialog({
           </DialogFooter>
         </form>
       </DialogContent>
+
+      <UploadProgressDialog
+        open={isUploadingVideo}
+        progress={uploadProgress}
+        retryMessage={uploadRetryMessage}
+      />
     </Dialog>
   );
 }

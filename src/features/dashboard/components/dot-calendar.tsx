@@ -16,7 +16,7 @@ export function DotCalendar({ eventDays }: DotCalendarProps) {
 
   return (
     <div>
-      <div className="grid grid-cols-7 gap-1.5 max-w-[220px]">
+      <div className="grid grid-cols-7 gap-1.5 max-w-[320px]">
         {headers.map((h, i) => (
           <div
             key={i}
@@ -37,23 +37,30 @@ export function DotCalendar({ eventDays }: DotCalendarProps) {
             <div
               key={day}
               title={
-                count > 0 ? `${count} event${count > 1 ? "s" : ""}` : undefined
+                count > 0
+                  ? `${count} event${count > 1 ? "s" : ""} on day ${day}`
+                  : `Day ${day} - no events`
               }
               className={[
-                "aspect-square rounded-md transition-colors",
+                "relative aspect-square rounded-md transition-colors flex items-center justify-center",
                 today ? "ring-2 ring-primary ring-offset-1" : "",
-                count === 0
-                  ? "bg-muted"
-                  : count === 1
-                    ? "bg-[#fdc193]"
-                    : "bg-[#fca05e]",
+                count === 0 ? "bg-muted" : "bg-[#fdc193]/50",
               ].join(" ")}
-            />
+            >
+              <span className="absolute top-0.5 left-1 text-[9px] text-muted-foreground">
+                {day}
+              </span>
+              {count > 0 && (
+                <span className="text-sm font-bold text-[#8a4414]">
+                  {count}
+                </span>
+              )}
+            </div>
           );
         })}
       </div>
       <p className="text-xs text-muted-foreground mt-3">
-        One dot = one day with an event. Darker dots had more than one.
+        The number shown is how many events were recorded that day.
       </p>
     </div>
   );
