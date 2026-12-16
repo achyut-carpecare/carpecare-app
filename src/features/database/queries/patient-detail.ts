@@ -1,5 +1,6 @@
 import { and, eq, max, min, sql } from "drizzle-orm";
 import { schema, type DB } from "..";
+import { formatName } from "@/features/dashboard/lib/format";
 
 export async function getPatientTimeline(db: DB, patientId: string) {
   type TimelineItem =
@@ -178,8 +179,4 @@ export async function getBestCalmSpellDays(db: DB, patientId: string) {
   }
 
   return best;
-}
-
-function formatName(first?: string | null, last?: string | null) {
-  return [first, last].filter(Boolean).join(" ") || "Unknown";
 }

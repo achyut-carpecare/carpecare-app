@@ -20,8 +20,12 @@ import { AccessDenied } from "@/features/dashboard/components/access-denied";
 import { DaysSinceRing } from "@/features/dashboard/components/days-since-ring";
 import { DotCalendar } from "@/features/dashboard/components/dot-calendar";
 import { SparseTimeline } from "@/features/dashboard/components/sparse-timeline";
-import { formatDate, formatDuration } from "@/features/dashboard/lib/format";
-import { daysSince, formatName } from "../lib/helpers";
+import {
+  formatDate,
+  formatDuration,
+  formatName,
+} from "@/features/dashboard/lib/format";
+import { daysSince } from "../lib/helpers";
 import { EditPatientDialog } from "../components/edit-patient-dialog";
 
 interface PatientDetailPageProps {

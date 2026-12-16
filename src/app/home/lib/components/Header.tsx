@@ -5,7 +5,11 @@ import { db } from "@/features/database";
 import { getUserProfileById } from "@/features/database/queries";
 import { UserMenu } from "./UserMenu";
 
-function formatName(first?: string | null, last?: string | null) {
+// Deliberately distinct from the shared formatName in dashboard/lib/format
+// - this greets the CURRENTLY SIGNED-IN user ("there" reads naturally as
+// "Hi there"), unlike every other formatName call site, which names a
+// third party in an admin-facing list ("Unknown"/"Someone").
+function formatGreetingName(first?: string | null, last?: string | null) {
   return [first, last].filter(Boolean).join(" ") || "there";
 }
 
@@ -47,7 +51,7 @@ export async function Header() {
 
             {user ? (
               <UserMenu
-                name={formatName(profile?.firstName, profile?.lastName)}
+                name={formatGreetingName(profile?.firstName, profile?.lastName)}
                 email={user.email}
               />
             ) : (

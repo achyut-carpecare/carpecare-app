@@ -25,6 +25,7 @@ import {
   revokeOrganisationInvitationAction,
 } from "../lib/actions";
 import { toast } from "@/components/ui/sonner";
+import { formatName } from "@/features/dashboard/lib/format";
 
 interface OrgMember {
   id: string;
@@ -42,10 +43,6 @@ interface OrgInvitation {
 interface OrgMembersListProps {
   members: OrgMember[];
   invitations: OrgInvitation[];
-}
-
-function formatName(first?: string | null, last?: string | null) {
-  return [first, last].filter(Boolean).join(" ") || "Unknown";
 }
 
 export function OrgMembersList({ members, invitations }: OrgMembersListProps) {

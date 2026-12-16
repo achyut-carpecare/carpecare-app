@@ -17,13 +17,10 @@ import {
 } from "@/features/database/queries";
 import { sendPlatformInviteEmail } from "@/features/email";
 import { generateToken, hashToken } from "@/features/email";
+import { formatName } from "@/features/dashboard/lib/format";
 
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
-}
-
-function formatName(first?: string | null, last?: string | null) {
-  return [first, last].filter(Boolean).join(" ") || "Someone";
 }
 
 export async function inviteUserAction({ email }: { email: string }) {

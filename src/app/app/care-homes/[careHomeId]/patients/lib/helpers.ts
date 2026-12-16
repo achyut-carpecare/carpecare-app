@@ -15,7 +15,3 @@ export function daysSince(date: string | null | undefined) {
   const diff = now.getTime() - then.getTime();
   return Math.floor(diff / (1000 * 60 * 60 * 24));
 }
-
-export function formatName(first?: string | null, last?: string | null) {
-  return [first, last].filter(Boolean).join(" ") || "Unknown";
-}

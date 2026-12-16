@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { InfoTooltip } from "@/features/dashboard/components/info-tooltip";
+import { formatName } from "@/features/dashboard/lib/format";
 import {
   removeMemberAction,
   resendInvitationAction,
@@ -131,10 +132,6 @@ export function MembersList({
     }
     toast.success("Invitation revoked");
     router.refresh();
-  }
-
-  function formatName(first?: string | null, last?: string | null) {
-    return [first, last].filter(Boolean).join(" ") || "Unknown";
   }
 
   return (

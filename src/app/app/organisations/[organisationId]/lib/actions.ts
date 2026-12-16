@@ -30,15 +30,12 @@ import {
   hashToken,
   sendOrganisationInviteEmail,
 } from "@/features/email";
+import { formatName } from "@/features/dashboard/lib/format";
 
 const INVITATION_EXPIRY_DAYS = 7;
 
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
-}
-
-function formatName(first?: string | null, last?: string | null) {
-  return [first, last].filter(Boolean).join(" ") || "Someone";
 }
 
 export async function renameOrganisationAction({
