@@ -9,7 +9,6 @@ import {
 import { createClient } from "@/features/auth/server";
 import { createServiceClient } from "./server";
 import { generateVideoPath, getVideoExtension, isVideoFile } from "./lib/utils";
-import { MAX_VIDEO_FILE_SIZE_MB } from "./constants";
 
 const BUCKET_NAME = process.env.SUPABASE_STORAGE_BUCKET ?? "videos";
 
@@ -18,9 +17,24 @@ interface UploadVideoResult {
   error?: string;
 }
 
-export async function uploadVideoFile(
-  formData: FormData,
-): Promise<UploadVideoResult> {
+interface SignedVideoUploadResult {
+  path?: string;
+  token?: string;
+  bucket?: string;
+  error?: string;
+}
+
+/**
+ * Issues a short-lived signed upload URL so the browser can send the video
+ * straight to Supabase Storage, instead of buffering the whole file through
+ * this server first. The old approach (browser -> server action -> Supabase)
+ * double-transferred every byte and was unreliable on slow/mobile
+ * connections - a focus-group test showed even short clips failing to
+ * upload outside a fast office connection.
+ */
+export async function createSignedVideoUploadUrl(
+  filename: string,
+): Promise<SignedVideoUploadResult> {
   try {
     const authClient = await createClient();
     const {
@@ -31,46 +45,74 @@ export async function uploadVideoFile(
       return { error: "You must be signed in" };
     }
 
-    const file = formData.get("video") as File | null;
+    const path = generateVideoPath(filename);
+    const supabase = await createServiceClient();
+    const { data, error } = await supabase.storage
+      .from(BUCKET_NAME)
+      .createSignedUploadUrl(path);
 
-    if (!file || !isVideoFile(file)) {
-      return { error: "A valid video file is required" };
+    if (error || !data) {
+      console.error("Failed to create signed upload URL:", error);
+      return { error: "Failed to prepare upload. Please try again." };
     }
 
-    if (file.size === 0) {
-      return { error: "Video file is empty" };
+    return { path: data.path, token: data.token, bucket: BUCKET_NAME };
+  } catch (error) {
+    console.error("createSignedVideoUploadUrl failed:", error);
+    return { error: "Unexpected error preparing upload" };
+  }
+}
+
+/**
+ * Records the uploaded video once the browser's direct upload to the
+ * signed URL has completed. Confirms the object actually exists in storage
+ * first, rather than trusting the client's say-so, so a dropped connection
+ * never results in a seizure record pointing at a video that isn't there.
+ */
+export async function finalizeVideoUpload(input: {
+  path: string;
+  mimeType: string;
+  sizeBytes: number;
+}): Promise<UploadVideoResult> {
+  try {
+    const authClient = await createClient();
+    const {
+      data: { user },
+    } = await authClient.auth.getUser();
+
+    if (!user) {
+      return { error: "You must be signed in" };
     }
 
-    if (file.size > MAX_VIDEO_FILE_SIZE_MB * 1024 * 1024) {
-      return { error: `Video must be under ${MAX_VIDEO_FILE_SIZE_MB} MB` };
+    if (!input.path) {
+      return { error: "Invalid upload" };
     }
 
     const supabase = await createServiceClient();
-    const path = generateVideoPath(file);
-
-    const { data, error: uploadError } = await supabase.storage
+    const { data: info, error: infoError } = await supabase.storage
       .from(BUCKET_NAME)
-      .upload(path, file, {
-        contentType: file.type || "video/mp4",
-        upsert: false,
-      });
+      .info(input.path);
 
-    if (uploadError || !data?.path) {
-      console.error("Storage upload failed:", uploadError);
-      return { error: "Failed to upload video. Please try again." };
+    if (infoError || !info) {
+      console.error("Uploaded video could not be verified:", infoError);
+      return { error: "Upload could not be verified. Please try again." };
+    }
+
+    if (!info.size) {
+      return { error: "Uploaded video file is empty. Please try again." };
     }
 
     const dbFile = await createFile(db, {
-      s3Key: data.path,
-      mimeType: file.type || "video/mp4",
-      sizeBytes: file.size,
+      s3Key: input.path,
+      mimeType: input.mimeType || "video/mp4",
+      sizeBytes: info.size ?? input.sizeBytes,
       uploadedBy: user.id,
     });
 
     return { fileId: dbFile.id };
   } catch (error) {
-    console.error("Upload video action failed:", error);
-    return { error: "Unexpected error uploading video" };
+    console.error("finalizeVideoUpload failed:", error);
+    return { error: "Unexpected error finishing upload" };
   }
 }
 

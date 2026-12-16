@@ -1,5 +1,4 @@
-// Must stay <= next.config.ts's experimental.serverActions.bodySizeLimit -
-// a file under this check but over that limit gets silently rejected by
-// Next's own body parser before the upload action ever runs, which looks
-// like a stuck upload with no error.
+// Videos upload directly from the browser to Supabase Storage (not through
+// a Next.js server action), so this is just a sanity cap, not tied to
+// Next's server-action body parser.
 export const MAX_VIDEO_FILE_SIZE_MB = 50;

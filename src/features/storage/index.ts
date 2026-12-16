@@ -1,5 +1,6 @@
 export {
-  uploadVideoFile,
+  createSignedVideoUploadUrl,
+  finalizeVideoUpload,
   getSignedVideoUrl,
   getVideoExtension,
   isVideoFile,

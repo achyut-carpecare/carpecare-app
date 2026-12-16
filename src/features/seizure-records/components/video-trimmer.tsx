@@ -31,6 +31,12 @@ interface VideoTrimmerProps {
     videoStartDate: Date | null,
     trimStartSeconds: number,
   ) => void;
+  // Called whenever this component's own video state is cleared (e.g.
+  // "Choose different video") - the parent form holds its own copy of the
+  // trimmed file for the actual submit, so it needs to be told explicitly
+  // or it's left pointing at a video this component no longer shows as
+  // attached.
+  onClear?: () => void;
 }
 
 function formatTimeForFfmpeg(seconds: number) {
@@ -95,7 +101,7 @@ async function extractMp4CreationTime(file: File): Promise<Date | null> {
   });
 }
 
-export function VideoTrimmer({ onTrimComplete }: VideoTrimmerProps) {
+export function VideoTrimmer({ onTrimComplete, onClear }: VideoTrimmerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const timelineRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -114,6 +120,9 @@ export function VideoTrimmer({ onTrimComplete }: VideoTrimmerProps) {
   const [thumbnails, setThumbnails] = useState<string[]>([]);
   const [trimmedUrl, setTrimmedUrl] = useState<string>("");
   const [videoStartDate, setVideoStartDate] = useState<Date | null>(null);
+  const [processingAction, setProcessingAction] = useState<
+    "trim" | "full" | null
+  >(null);
 
   // Load FFmpeg once.
   const loadFfmpeg = useCallback(async () => {
@@ -174,7 +183,8 @@ export function VideoTrimmer({ onTrimComplete }: VideoTrimmerProps) {
     setVideoStartDate(null);
     setError("");
     setStatus("idle");
-  }, [videoUrl, trimmedUrl]);
+    onClear?.();
+  }, [videoUrl, trimmedUrl, onClear]);
 
   const handleFileSelect = useCallback(
     async (file: File) => {
@@ -280,120 +290,105 @@ export function VideoTrimmer({ onTrimComplete }: VideoTrimmerProps) {
     dragTypeRef.current = null;
   }, []);
 
-  const handleTrim = useCallback(async () => {
-    if (!videoFile || !ffmpegRef.current || duration === 0) return;
+  const processVideo = useCallback(
+    async (clipStart: number, clipEnd: number) => {
+      if (!videoFile || !ffmpegRef.current || duration === 0) return;
 
-    setStatus("trimming");
-    setError("");
-    if (trimmedUrl) URL.revokeObjectURL(trimmedUrl);
-    setTrimmedUrl("");
-
-    try {
-      const ffmpeg = ffmpegRef.current;
-      const ext = videoFile.name.match(/\.[^.]+$/)?.[0] ?? ".mp4";
-      const inputName = `input${ext}`;
-      const outputName = "trimmed.mp4";
-
-      await ffmpeg.writeFile(inputName, await fetchFile(videoFile));
+      setStatus("trimming");
+      setError("");
+      if (trimmedUrl) URL.revokeObjectURL(trimmedUrl);
+      setTrimmedUrl("");
 
       try {
-        // Stream copy: cuts at the nearest keyframe without re-encoding.
-        // Dramatically faster than transcoding (seconds instead of
-        // minutes for a few-minute clip), at the cost of the cut point
-        // possibly landing up to ~1-2s off the exact requested time.
+        const ffmpeg = ffmpegRef.current;
+        const ext = videoFile.name.match(/\.[^.]+$/)?.[0] ?? ".mp4";
+        const inputName = `input${ext}`;
+        const outputName = "trimmed.mp4";
+
+        await ffmpeg.writeFile(inputName, await fetchFile(videoFile));
+
+        // Always re-encode at a capped resolution/bitrate rather than
+        // stream-copying the original - raw phone-camera footage can be
+        // tens of MB for just a few seconds, which proved too large to
+        // upload reliably over slow/mobile connections in testing even
+        // though it worked fine on fast office wifi. 720p/~2.5Mbps keeps
+        // clips clearly watchable for clinical review while cutting
+        // typical file size by roughly 5-10x. "veryfast" trades a little
+        // compression efficiency for much quicker in-browser encoding.
         await ffmpeg.exec([
           "-i",
           inputName,
           "-ss",
-          formatTimeForFfmpeg(startTime),
+          formatTimeForFfmpeg(clipStart),
           "-to",
-          formatTimeForFfmpeg(endTime),
-          "-c",
-          "copy",
-          "-avoid_negative_ts",
-          "make_zero",
-          "-movflags",
-          "+faststart",
-          "-y",
-          outputName,
-        ]);
-      } catch (copyErr) {
-        console.warn(
-          "Stream-copy trim failed, falling back to re-encoding:",
-          copyErr,
-        );
-        await ffmpeg.exec([
-          "-i",
-          inputName,
-          "-ss",
-          formatTimeForFfmpeg(startTime),
-          "-to",
-          formatTimeForFfmpeg(endTime),
+          formatTimeForFfmpeg(clipEnd),
+          "-vf",
+          "scale='min(1280,iw)':'min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
           "-c:v",
           "libx264",
+          "-preset",
+          "veryfast",
+          "-b:v",
+          "2500k",
+          "-maxrate",
+          "2500k",
+          "-bufsize",
+          "5000k",
           "-c:a",
           "aac",
+          "-b:a",
+          "96k",
           "-movflags",
           "+faststart",
           "-y",
           outputName,
         ]);
+
+        const data = await ffmpeg.readFile(outputName);
+        const bytes = data as Uint8Array;
+        const trimmedBuffer = bytes.buffer.slice(
+          bytes.byteOffset,
+          bytes.byteOffset + bytes.byteLength,
+        ) as ArrayBuffer;
+        const blob = new Blob([trimmedBuffer], { type: "video/mp4" });
+        const url = URL.createObjectURL(blob);
+        setTrimmedUrl(url);
+        setStatus("preview");
+
+        if (onTrimComplete) {
+          const trimmedFile = new File([blob], "trimmed-video.mp4", {
+            type: "video/mp4",
+          });
+          onTrimComplete(
+            trimmedFile,
+            clipEnd - clipStart,
+            videoStartDate,
+            clipStart,
+          );
+        }
+
+        await ffmpeg.deleteFile(inputName);
+        await ffmpeg.deleteFile(outputName);
+      } catch (err) {
+        console.error("Trim error:", err);
+        setError(err instanceof Error ? err.message : "Failed to trim video");
+        setStatus("error");
       }
+    },
+    [videoFile, duration, trimmedUrl, videoStartDate, onTrimComplete],
+  );
 
-      const data = await ffmpeg.readFile(outputName);
-      const bytes = data as Uint8Array;
-      const trimmedBuffer = bytes.buffer.slice(
-        bytes.byteOffset,
-        bytes.byteOffset + bytes.byteLength,
-      ) as ArrayBuffer;
-      const blob = new Blob([trimmedBuffer], { type: "video/mp4" });
-      const url = URL.createObjectURL(blob);
-      setTrimmedUrl(url);
-      setStatus("preview");
+  const handleTrim = useCallback(async () => {
+    setProcessingAction("trim");
+    await processVideo(startTime, endTime);
+    setProcessingAction(null);
+  }, [processVideo, startTime, endTime]);
 
-      if (onTrimComplete) {
-        const trimmedFile = new File([blob], "trimmed-video.mp4", {
-          type: "video/mp4",
-        });
-        onTrimComplete(
-          trimmedFile,
-          endTime - startTime,
-          videoStartDate,
-          startTime,
-        );
-      }
-
-      await ffmpeg.deleteFile(inputName);
-      await ffmpeg.deleteFile(outputName);
-    } catch (err) {
-      console.error("Trim error:", err);
-      setError(err instanceof Error ? err.message : "Failed to trim video");
-      setStatus("error");
-    }
-  }, [
-    videoFile,
-    duration,
-    startTime,
-    endTime,
-    trimmedUrl,
-    videoStartDate,
-    onTrimComplete,
-  ]);
-
-  const handleUseFullVideo = useCallback(() => {
-    if (!videoFile || duration === 0) return;
-
-    // Create an independent object URL rather than reusing videoUrl, so
-    // revoking it later (e.g. "Back to editor") can't invalidate the main
-    // preview player's URL too.
-    if (trimmedUrl) URL.revokeObjectURL(trimmedUrl);
-    setTrimmedUrl(URL.createObjectURL(videoFile));
-    setStatus("preview");
-
-    if (onTrimComplete) {
-      onTrimComplete(videoFile, duration, videoStartDate, 0);
-    }
-  }, [videoFile, duration, videoStartDate, onTrimComplete, trimmedUrl]);
+  const handleUseFullVideo = useCallback(async () => {
+    setProcessingAction("full");
+    await processVideo(0, duration);
+    setProcessingAction(null);
+  }, [processVideo, duration]);
 
   const handleBackToEditor = useCallback(() => {
     if (trimmedUrl) URL.revokeObjectURL(trimmedUrl);
@@ -612,10 +607,17 @@ export function VideoTrimmer({ onTrimComplete }: VideoTrimmerProps) {
           variant="outline"
           disabled={status === "trimming"}
         >
-          Use full video
+          {processingAction === "full" ? (
+            <>
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              Processing...
+            </>
+          ) : (
+            "Use full video"
+          )}
         </Button>
         <Button onClick={handleTrim} disabled={status === "trimming"}>
-          {status === "trimming" ? (
+          {processingAction === "trim" ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               Trimming...

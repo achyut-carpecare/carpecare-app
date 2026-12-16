@@ -25,7 +25,7 @@ import {
 import { SEIZURE_TYPES } from "@/features/seizure-records/constants";
 import { VideoTrimmer } from "@/features/seizure-records/components/video-trimmer";
 import { updateSeizureRecordAction } from "../lib/actions";
-import { uploadVideoFile } from "@/features/storage/actions";
+import { uploadVideo } from "@/features/storage/lib/upload-video";
 import { MAX_VIDEO_FILE_SIZE_MB } from "@/features/storage/constants";
 import { toast } from "@/components/ui/sonner";
 
@@ -128,9 +128,12 @@ export function EditSeizureRecordDialog({
       }
 
       setIsUploadingVideo(true);
-      const uploadFormData = new FormData();
-      uploadFormData.set("video", trimmedFile);
-      const uploadResult = await uploadVideoFile(uploadFormData);
+      const uploadResult = await uploadVideo(trimmedFile, {
+        onRetry: (attempt, maxAttempts) =>
+          toast.info(
+            `Upload interrupted, retrying (${attempt}/${maxAttempts})...`,
+          ),
+      });
       setIsUploadingVideo(false);
 
       if (uploadResult.error) {
@@ -286,7 +289,13 @@ export function EditSeizureRecordDialog({
                   ? "This record already has a video. Pick and trim a new one to replace it, or leave this alone to keep the existing video."
                   : "No video attached yet. Pick and trim one to add it."}
               </p>
-              <VideoTrimmer onTrimComplete={handleTrimComplete} />
+              <VideoTrimmer
+                onTrimComplete={handleTrimComplete}
+                onClear={() => {
+                  setTrimmedFile(null);
+                  setVideoDurationSeconds(null);
+                }}
+              />
             </div>
           </div>
 

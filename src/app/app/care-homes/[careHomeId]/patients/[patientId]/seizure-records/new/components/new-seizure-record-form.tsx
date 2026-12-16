@@ -3,7 +3,15 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, FileText, Scissors } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  FileText,
+  Scissors,
+  Video,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,7 +27,7 @@ import {
 import { VideoTrimmer } from "@/features/seizure-records/components/video-trimmer";
 import { SEIZURE_TYPES } from "@/features/seizure-records/constants";
 import { createSeizureRecordAction } from "../lib/actions";
-import { uploadVideoFile } from "@/features/storage/actions";
+import { uploadVideo } from "@/features/storage/lib/upload-video";
 import { MAX_VIDEO_FILE_SIZE_MB } from "@/features/storage/constants";
 import { toast } from "@/components/ui/sonner";
 import { formatDuration } from "@/features/dashboard/lib/format";
@@ -99,6 +107,11 @@ export function NewSeizureRecordForm({
     toast.success("Video trimmed and ready");
   }
 
+  function handleRemoveVideo() {
+    setTrimmedFile(null);
+    setVideoDurationSeconds(null);
+  }
+
   async function handleSubmit() {
     setIsSubmitting(true);
     setIsUploading(true);
@@ -115,9 +128,12 @@ export function NewSeizureRecordForm({
         return;
       }
 
-      const uploadFormData = new FormData();
-      uploadFormData.set("video", trimmedFile);
-      const uploadResult = await uploadVideoFile(uploadFormData);
+      const uploadResult = await uploadVideo(trimmedFile, {
+        onRetry: (attempt, maxAttempts) =>
+          toast.info(
+            `Upload interrupted, retrying (${attempt}/${maxAttempts})...`,
+          ),
+      });
       setIsUploading(false);
 
       if (uploadResult.error) {
@@ -180,7 +196,30 @@ export function NewSeizureRecordForm({
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <VideoTrimmer onTrimComplete={handleTrimComplete} />
+            <VideoTrimmer
+              onTrimComplete={handleTrimComplete}
+              onClear={handleRemoveVideo}
+            />
+            {trimmedFile && (
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-muted px-3 py-2 text-sm">
+                <span className="flex items-center gap-1.5 text-muted-foreground">
+                  <Video className="w-4 h-4" />
+                  Video attached
+                  {videoDurationSeconds != null &&
+                    ` · ${formatDuration(videoDurationSeconds)}`}
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleRemoveVideo}
+                  className="rounded-lg text-destructive hover:text-destructive"
+                >
+                  <X className="w-4 h-4 mr-1" />
+                  Remove video
+                </Button>
+              </div>
+            )}
             <div className="flex flex-wrap justify-end gap-2">
               <Button
                 variant="outline"

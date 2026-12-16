@@ -1,5 +1,5 @@
-export function generateVideoPath(file: File, prefix = "videos") {
-  const ext = getVideoExtension(file.name);
+export function generateVideoPath(filename: string, prefix = "videos") {
+  const ext = getVideoExtension(filename);
   const timestamp = Date.now();
   const random = Math.random().toString(36).slice(2, 10);
   return `${prefix}/${timestamp}-${random}${ext}`;
