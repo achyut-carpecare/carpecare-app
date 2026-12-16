@@ -1,6 +1,7 @@
 import { and, count, eq, gte, sql } from "drizzle-orm";
 import { schema, type DB } from "..";
 import { firstDayOfMonth, startOfDay } from "../lib/date";
+import { formatName } from "@/features/dashboard/lib/format";
 
 export async function getUserWithMemberships(db: DB, userId: string) {
   const [profile] = await db
@@ -28,65 +29,72 @@ export async function getUserWithMemberships(db: DB, userId: string) {
 
 export async function getCareHomeCounts(db: DB, careHomeId: string) {
   const today = startOfDay(new Date());
-
-  const [{ count: patientCount }] = await db
-    .select({ count: count() })
-    .from(schema.patients)
-    .where(eq(schema.patients.careHomeId, careHomeId));
-
-  const [{ count: memberCount }] = await db
-    .select({ count: count() })
-    .from(schema.careHomeMembers)
-    .where(eq(schema.careHomeMembers.careHomeId, careHomeId));
-
   const monthStart = firstDayOfMonth(new Date());
-  const [{ count: eventsThisMonth }] = await db
-    .select({ count: count() })
-    .from(schema.seizureRecords)
-    .innerJoin(
-      schema.patients,
-      eq(schema.seizureRecords.patientId, schema.patients.id),
-    )
-    .where(
-      and(
-        eq(schema.patients.careHomeId, careHomeId),
-        gte(schema.seizureRecords.createdAt, monthStart.toISOString()),
-      ),
-    );
 
-  const [{ count: activeShares }] = await db
-    .select({ count: count() })
-    .from(schema.seizureRecordShares)
-    .innerJoin(
-      schema.seizureRecords,
-      eq(schema.seizureRecordShares.seizureRecordId, schema.seizureRecords.id),
-    )
-    .innerJoin(
-      schema.patients,
-      eq(schema.seizureRecords.patientId, schema.patients.id),
-    )
-    .where(
-      and(
-        eq(schema.patients.careHomeId, careHomeId),
-        gte(schema.seizureRecordShares.expiresAt, new Date().toISOString()),
+  const [
+    [{ count: patientCount }],
+    [{ count: memberCount }],
+    [{ count: eventsThisMonth }],
+    [{ count: activeShares }],
+    [{ count: patientsWithEventToday }],
+  ] = await Promise.all([
+    db
+      .select({ count: count() })
+      .from(schema.patients)
+      .where(eq(schema.patients.careHomeId, careHomeId)),
+    db
+      .select({ count: count() })
+      .from(schema.careHomeMembers)
+      .where(eq(schema.careHomeMembers.careHomeId, careHomeId)),
+    db
+      .select({ count: count() })
+      .from(schema.seizureRecords)
+      .innerJoin(
+        schema.patients,
+        eq(schema.seizureRecords.patientId, schema.patients.id),
+      )
+      .where(
+        and(
+          eq(schema.patients.careHomeId, careHomeId),
+          gte(schema.seizureRecords.createdAt, monthStart.toISOString()),
+        ),
       ),
-    );
-
-  const [{ count: patientsWithEventToday }] = await db
-    .select({
-      count: sql<number>`cast(count(distinct ${schema.patients.id}) as integer)`,
-    })
-    .from(schema.patients)
-    .innerJoin(
-      schema.seizureRecords,
-      eq(schema.seizureRecords.patientId, schema.patients.id),
-    )
-    .where(
-      and(
-        eq(schema.patients.careHomeId, careHomeId),
-        gte(schema.seizureRecords.recordedAt, today.toISOString()),
+    db
+      .select({ count: count() })
+      .from(schema.seizureRecordShares)
+      .innerJoin(
+        schema.seizureRecords,
+        eq(
+          schema.seizureRecordShares.seizureRecordId,
+          schema.seizureRecords.id,
+        ),
+      )
+      .innerJoin(
+        schema.patients,
+        eq(schema.seizureRecords.patientId, schema.patients.id),
+      )
+      .where(
+        and(
+          eq(schema.patients.careHomeId, careHomeId),
+          gte(schema.seizureRecordShares.expiresAt, new Date().toISOString()),
+        ),
       ),
-    );
+    db
+      .select({
+        count: sql<number>`cast(count(distinct ${schema.patients.id}) as integer)`,
+      })
+      .from(schema.patients)
+      .innerJoin(
+        schema.seizureRecords,
+        eq(schema.seizureRecords.patientId, schema.patients.id),
+      )
+      .where(
+        and(
+          eq(schema.patients.careHomeId, careHomeId),
+          gte(schema.seizureRecords.recordedAt, today.toISOString()),
+        ),
+      ),
+  ]);
 
   return {
     patientCount,
@@ -100,44 +108,45 @@ export async function getCareHomeCounts(db: DB, careHomeId: string) {
 export async function getCareHomeMonthlyInsights(db: DB, careHomeId: string) {
   const monthStart = firstDayOfMonth(new Date());
 
-  const [row] = await db
-    .select({
-      averageDuration: sql<
-        number | null
-      >`avg(${schema.seizureRecords.durationSeconds})`,
-    })
-    .from(schema.seizureRecords)
-    .innerJoin(
-      schema.patients,
-      eq(schema.seizureRecords.patientId, schema.patients.id),
-    )
-    .where(
-      and(
-        eq(schema.patients.careHomeId, careHomeId),
-        gte(schema.seizureRecords.createdAt, monthStart.toISOString()),
+  const [[row], commonTypeRow] = await Promise.all([
+    db
+      .select({
+        averageDuration: sql<
+          number | null
+        >`avg(${schema.seizureRecords.durationSeconds})`,
+      })
+      .from(schema.seizureRecords)
+      .innerJoin(
+        schema.patients,
+        eq(schema.seizureRecords.patientId, schema.patients.id),
+      )
+      .where(
+        and(
+          eq(schema.patients.careHomeId, careHomeId),
+          gte(schema.seizureRecords.createdAt, monthStart.toISOString()),
+        ),
       ),
-    );
-
-  const commonTypeRow = await db
-    .select({
-      seizureType: schema.seizureRecords.seizureType,
-      count: sql<number>`cast(count(*) as integer)`,
-    })
-    .from(schema.seizureRecords)
-    .innerJoin(
-      schema.patients,
-      eq(schema.seizureRecords.patientId, schema.patients.id),
-    )
-    .where(
-      and(
-        eq(schema.patients.careHomeId, careHomeId),
-        gte(schema.seizureRecords.createdAt, monthStart.toISOString()),
-        sql`${schema.seizureRecords.seizureType} is not null`,
-      ),
-    )
-    .groupBy(schema.seizureRecords.seizureType)
-    .orderBy(sql`count(*) desc`)
-    .limit(1);
+    db
+      .select({
+        seizureType: schema.seizureRecords.seizureType,
+        count: sql<number>`cast(count(*) as integer)`,
+      })
+      .from(schema.seizureRecords)
+      .innerJoin(
+        schema.patients,
+        eq(schema.seizureRecords.patientId, schema.patients.id),
+      )
+      .where(
+        and(
+          eq(schema.patients.careHomeId, careHomeId),
+          gte(schema.seizureRecords.createdAt, monthStart.toISOString()),
+          sql`${schema.seizureRecords.seizureType} is not null`,
+        ),
+      )
+      .groupBy(schema.seizureRecords.seizureType)
+      .orderBy(sql`count(*) desc`)
+      .limit(1),
+  ]);
 
   return {
     averageDuration: row?.averageDuration ?? null,
@@ -241,7 +250,7 @@ export async function getUnopenedShares(db: DB, careHomeId: string, limit = 5) {
       recipientEmail: r.recipientEmail,
       createdAt: r.createdAt,
       expiresAt: r.expiresAt,
-      expired: r.expiresAt ? new Date(r.expiresAt) < new Date() : false,
+      expired: r.expiresAt ? new Date(`${r.expiresAt}Z`) < new Date() : false,
     })),
   };
 }
@@ -333,58 +342,62 @@ export async function getRecentActivity(
     sharerName: string | null;
   };
 
-  const seizures = await db
-    .select({
-      id: schema.seizureRecords.id,
-      patientId: schema.patients.id,
-      patientFirstName: schema.patients.firstName,
-      patientLastName: schema.patients.lastName,
-      recordedAt: schema.seizureRecords.recordedAt,
-      durationSeconds: schema.seizureRecords.durationSeconds,
-      seizureType: schema.seizureRecords.seizureType,
-      recorderFirstName: schema.userProfiles.firstName,
-      recorderLastName: schema.userProfiles.lastName,
-    })
-    .from(schema.seizureRecords)
-    .innerJoin(
-      schema.patients,
-      eq(schema.seizureRecords.patientId, schema.patients.id),
-    )
-    .leftJoin(
-      schema.userProfiles,
-      eq(schema.seizureRecords.recordedBy, schema.userProfiles.id),
-    )
-    .where(eq(schema.patients.careHomeId, careHomeId))
-    .orderBy(sql`${schema.seizureRecords.recordedAt} desc`)
-    .limit(limit);
-
-  const shares = await db
-    .select({
-      id: schema.seizureRecordShares.id,
-      patientId: schema.patients.id,
-      patientFirstName: schema.patients.firstName,
-      patientLastName: schema.patients.lastName,
-      createdAt: schema.seizureRecordShares.createdAt,
-      recipientEmail: schema.seizureRecordShares.recipientEmail,
-      sharerFirstName: schema.userProfiles.firstName,
-      sharerLastName: schema.userProfiles.lastName,
-    })
-    .from(schema.seizureRecordShares)
-    .innerJoin(
-      schema.seizureRecords,
-      eq(schema.seizureRecordShares.seizureRecordId, schema.seizureRecords.id),
-    )
-    .innerJoin(
-      schema.patients,
-      eq(schema.seizureRecords.patientId, schema.patients.id),
-    )
-    .leftJoin(
-      schema.userProfiles,
-      eq(schema.seizureRecordShares.sharedBy, schema.userProfiles.id),
-    )
-    .where(eq(schema.patients.careHomeId, careHomeId))
-    .orderBy(sql`${schema.seizureRecordShares.createdAt} desc`)
-    .limit(limit);
+  const [seizures, shares] = await Promise.all([
+    db
+      .select({
+        id: schema.seizureRecords.id,
+        patientId: schema.patients.id,
+        patientFirstName: schema.patients.firstName,
+        patientLastName: schema.patients.lastName,
+        recordedAt: schema.seizureRecords.recordedAt,
+        durationSeconds: schema.seizureRecords.durationSeconds,
+        seizureType: schema.seizureRecords.seizureType,
+        recorderFirstName: schema.userProfiles.firstName,
+        recorderLastName: schema.userProfiles.lastName,
+      })
+      .from(schema.seizureRecords)
+      .innerJoin(
+        schema.patients,
+        eq(schema.seizureRecords.patientId, schema.patients.id),
+      )
+      .leftJoin(
+        schema.userProfiles,
+        eq(schema.seizureRecords.recordedBy, schema.userProfiles.id),
+      )
+      .where(eq(schema.patients.careHomeId, careHomeId))
+      .orderBy(sql`${schema.seizureRecords.recordedAt} desc`)
+      .limit(limit),
+    db
+      .select({
+        id: schema.seizureRecordShares.id,
+        patientId: schema.patients.id,
+        patientFirstName: schema.patients.firstName,
+        patientLastName: schema.patients.lastName,
+        createdAt: schema.seizureRecordShares.createdAt,
+        recipientEmail: schema.seizureRecordShares.recipientEmail,
+        sharerFirstName: schema.userProfiles.firstName,
+        sharerLastName: schema.userProfiles.lastName,
+      })
+      .from(schema.seizureRecordShares)
+      .innerJoin(
+        schema.seizureRecords,
+        eq(
+          schema.seizureRecordShares.seizureRecordId,
+          schema.seizureRecords.id,
+        ),
+      )
+      .innerJoin(
+        schema.patients,
+        eq(schema.seizureRecords.patientId, schema.patients.id),
+      )
+      .leftJoin(
+        schema.userProfiles,
+        eq(schema.seizureRecordShares.sharedBy, schema.userProfiles.id),
+      )
+      .where(eq(schema.patients.careHomeId, careHomeId))
+      .orderBy(sql`${schema.seizureRecordShares.createdAt} desc`)
+      .limit(limit),
+  ]);
 
   const mappedSeizures: Activity[] = seizures.map((s) => ({
     kind: "seizure",
@@ -418,8 +431,4 @@ export async function getRecentActivity(
         new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
     )
     .slice(0, limit);
-}
-
-function formatName(first?: string | null, last?: string | null) {
-  return [first, last].filter(Boolean).join(" ") || "Unknown";
 }

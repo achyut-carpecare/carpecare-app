@@ -198,6 +198,30 @@ export async function requireResidentRosterAdmin(
   return { error: PERMISSION_ERROR };
 }
 
+/**
+ * Admin role within the given care home, or an org-cascade admin -
+ * deliberately WITHOUT the System Admin bypass that requireCareHomeAdmin
+ * has. Approving or declining a staff-submitted share request decides
+ * whether a patient's clinical video goes out to an external recipient -
+ * the same clinical-governance line requirePatientMutationAccess and
+ * requireAccessGovernor already draw, and one a System Admin with no
+ * relationship to the establishment should not be able to cross just by
+ * holding the platform role and completing MFA step-up.
+ */
+export async function requireShareApprover(
+  careHomeId: string,
+): Promise<GuardResult> {
+  const auth = await requireAuthenticatedUser();
+  if (auth.error || !auth.profile) return auth;
+
+  const membership = auth.memberships.find((m) => m.careHome.id === careHomeId);
+  if (membership?.role === "admin") return auth;
+
+  if (await hasOrgCascadeAdmin(auth.userId, careHomeId)) return auth;
+
+  return { error: PERMISSION_ERROR };
+}
+
 async function evaluatePatientAccess(
   patientId: string,
   { allowSystemAdminBypass }: { allowSystemAdminBypass: boolean },
@@ -364,10 +388,7 @@ export async function requireSystemAdmin(): Promise<GuardResult> {
     return { error: "You must be a system admin" };
   }
 
-  const supabase = await createClient();
-  const { data: aal } =
-    await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (!aal || aal.currentLevel !== "aal2") {
+  if (!(await hasStepUpMfa())) {
     return { error: "MFA verification is required for this action" };
   }
 

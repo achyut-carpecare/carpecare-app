@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createClient } from "@/features/auth/server";
+import { isClinicalDataBlockedForItAdmin } from "@/features/auth/access-rules";
 import {
   requireCareHomeAdmin,
   requireCareHomeMember,
@@ -105,11 +106,7 @@ export default async function EventsPage({
   const adminCheck = await requireCareHomeAdmin(careHomeId);
   const isAdmin = !adminCheck.error;
 
-  // IT Admin manages logins and access scoping, not clinical data - this
-  // log (seizure type, duration, who recorded it) isn't theirs to see. An
-  // org-cascade admin (reflected in isAdmin) overrides this even if their
-  // direct role here is IT Admin.
-  if (membership?.role === "it_admin" && !isAdmin) {
+  if (isClinicalDataBlockedForItAdmin(membership, isAdmin)) {
     return <AccessDenied />;
   }
 

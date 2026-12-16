@@ -19,7 +19,7 @@ import {
   sendShareRequestDeclinedEmail,
 } from "@/features/email";
 import { formatDateTime, formatName } from "@/features/dashboard/lib/format";
-import { requireCareHomeAdmin, type GuardOk } from "@/features/auth/guards";
+import { requireShareApprover, type GuardOk } from "@/features/auth/guards";
 import { getAuthUserEmailsByIds } from "@/features/auth/admin";
 import type { ShareRequestWithDetails } from "@/features/database/queries";
 
@@ -35,7 +35,7 @@ async function loadReviewableRequest(
     return { ok: false, error: "Share request not found" };
   }
 
-  const auth = await requireCareHomeAdmin(details.careHome.id);
+  const auth = await requireShareApprover(details.careHome.id);
   if (auth.error || !auth.profile) {
     return {
       ok: false,

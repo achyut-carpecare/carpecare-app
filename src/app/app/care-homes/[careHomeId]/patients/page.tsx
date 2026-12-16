@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { createClient } from "@/features/auth/server";
+import { isClinicalDataBlockedForItAdmin } from "@/features/auth/access-rules";
 import {
   requireCareHomeAdmin,
   requireCareHomeMember,
@@ -19,8 +20,8 @@ import {
 import { AccessDenied } from "@/features/dashboard/components/access-denied";
 import { AddPatientDialog } from "./components/add-patient-dialog";
 import { PageHeader } from "@/features/dashboard/components/page-header";
-import { formatDate } from "@/features/dashboard/lib/format";
-import { daysSince, formatName, patientStatus } from "./lib/helpers";
+import { formatDate, formatName } from "@/features/dashboard/lib/format";
+import { daysSince, patientStatus } from "./lib/helpers";
 
 interface PatientsPageProps {
   params: Promise<{ careHomeId: string }>;
@@ -53,11 +54,7 @@ export default async function PatientsPage({
   const adminCheck = await requireCareHomeAdmin(careHomeId);
   const isAdmin = !adminCheck.error;
 
-  // IT Admin manages logins and access scoping, not clinical data - this
-  // roster (names, DOB, event history) isn't theirs to see, same line the
-  // clinical guards already draw. An org-cascade admin (reflected in
-  // isAdmin) overrides this even if their direct role here is IT Admin.
-  if (membership?.role === "it_admin" && !isAdmin) {
+  if (isClinicalDataBlockedForItAdmin(membership, isAdmin)) {
     return <AccessDenied />;
   }
 

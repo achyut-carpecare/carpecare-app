@@ -28,15 +28,12 @@ import {
   hashToken,
   sendInvitationEmail,
 } from "@/features/email";
+import { formatName } from "@/features/dashboard/lib/format";
 
 const INVITATION_EXPIRY_DAYS = 7;
 
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
-}
-
-function formatName(first?: string | null, last?: string | null) {
-  return [first, last].filter(Boolean).join(" ") || "Someone";
 }
 
 export async function inviteMemberAction({
@@ -339,6 +336,17 @@ export async function updateMemberAccessAction({
     await updateCareHomeMemberAccessMode(db, memberId, accessMode);
 
     if (accessMode === "person_scoped") {
+      // Re-derive against this care home's real roster rather than trusting
+      // the client-submitted IDs - same reasoning as inviteMemberAction.
+      // Without this, a grant row could be created for a patient at a
+      // completely different care home, which getPatientAccessGrant's
+      // lookup doesn't re-check against careHomeId.
+      const residents = await getPatients(db, {
+        careHomeId: member.careHomeId,
+      });
+      const validIds = new Set(residents.map((p) => p.id));
+      const sanitizedPatientIds = patientIds.filter((id) => validIds.has(id));
+
       const existingGrants = await getPatientAccessGrantsForUser(
         db,
         member.userId,
@@ -347,9 +355,11 @@ export async function updateMemberAccessAction({
       const existingPatientIds = new Set(
         existingGrants.map((g) => g.patientId),
       );
-      const desiredPatientIds = new Set(patientIds);
+      const desiredPatientIds = new Set(sanitizedPatientIds);
 
-      const toAdd = patientIds.filter((id) => !existingPatientIds.has(id));
+      const toAdd = sanitizedPatientIds.filter(
+        (id) => !existingPatientIds.has(id),
+      );
       const toRemove = existingGrants.filter(
         (g) => !desiredPatientIds.has(g.patientId),
       );

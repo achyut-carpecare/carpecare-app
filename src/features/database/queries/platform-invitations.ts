@@ -115,7 +115,10 @@ export async function acceptPlatformInvitationById(
     return { error: "This invitation is no longer valid" };
   }
 
-  if (invitation.expiresAt && new Date(invitation.expiresAt) < new Date()) {
+  if (
+    invitation.expiresAt &&
+    new Date(`${invitation.expiresAt}Z`) < new Date()
+  ) {
     return { error: "This invitation has expired" };
   }
 

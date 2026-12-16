@@ -117,7 +117,10 @@ export async function acceptOrganisationInvitationById(
     return { error: "This invitation is no longer valid" };
   }
 
-  if (invitation.expiresAt && new Date(invitation.expiresAt) < new Date()) {
+  if (
+    invitation.expiresAt &&
+    new Date(`${invitation.expiresAt}Z`) < new Date()
+  ) {
     return { error: "This invitation has expired" };
   }
 
@@ -126,6 +129,29 @@ export async function acceptOrganisationInvitationById(
     !compareTokenHash(linkToken, invitation.linkTokenHash)
   ) {
     return { error: "Invalid invitation link" };
+  }
+
+  // Atomically flip pending -> accepted before creating any membership, so
+  // two concurrent accepts (double-click, two open tabs) can't both pass
+  // the pending check above and both try to insert a membership row.
+  const [claimed] = await db
+    .update(schema.organisationInvitations)
+    .set({
+      status: "accepted",
+      acceptedAt: new Date().toISOString(),
+      acceptedBy: userId,
+      updatedAt: new Date().toISOString(),
+    })
+    .where(
+      and(
+        eq(schema.organisationInvitations.id, invitationId),
+        eq(schema.organisationInvitations.status, "pending"),
+      ),
+    )
+    .returning();
+
+  if (!claimed) {
+    return { error: "This invitation is no longer valid" };
   }
 
   const existingMembership = await db
@@ -147,16 +173,6 @@ export async function acceptOrganisationInvitationById(
       organisationId: invitation.organisationId,
     });
   }
-
-  await db
-    .update(schema.organisationInvitations)
-    .set({
-      status: "accepted",
-      acceptedAt: new Date().toISOString(),
-      acceptedBy: userId,
-      updatedAt: new Date().toISOString(),
-    })
-    .where(eq(schema.organisationInvitations.id, invitationId));
 
   return { success: true, organisationId: invitation.organisationId };
 }

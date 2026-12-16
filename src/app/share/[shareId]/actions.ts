@@ -37,7 +37,7 @@ export async function sendShareOtpAction({
       return { error: "Share not found" };
     }
 
-    if (share.expiresAt && new Date(share.expiresAt) < new Date()) {
+    if (share.expiresAt && new Date(`${share.expiresAt}Z`) < new Date()) {
       return { error: "Share link has expired" };
     }
 
@@ -124,7 +124,7 @@ export async function verifyShareOtpAction({
       return { error: "Share not found" };
     }
 
-    if (share.expiresAt && new Date(share.expiresAt) < new Date()) {
+    if (share.expiresAt && new Date(`${share.expiresAt}Z`) < new Date()) {
       return { error: "Share link has expired" };
     }
 
@@ -175,7 +175,7 @@ export async function verifyShareOtpAction({
     const cookieName = getShareSessionCookieName(shareId);
     const cookieStore = await cookies();
     const shareExpiry = share.expiresAt
-      ? new Date(share.expiresAt)
+      ? new Date(`${share.expiresAt}Z`)
       : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
     cookieStore.set(cookieName, "verified", {
